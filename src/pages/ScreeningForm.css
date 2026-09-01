@@ -1,173 +1,286 @@
-/* Wireframe Layout Styles for ASHA Data-Entry Screen */
+/* Healthcare Intake Form UI Styles - ASHA Healthcare Worker PWA */
 
-.wireframe-container {
-  max-width: 680px;
+.intake-container {
+  max-width: 768px;
   margin: 0 auto;
-  padding: 16px;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #f8f9fa;
-  color: #212529;
-  border: 2px dashed #adb5bd;
-  border-radius: 8px;
+  padding: 20px 16px 40px 16px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #1e293b;
+  background-color: #f8fafc;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
 }
 
-.wireframe-header {
+/* Header Area */
+.intake-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.intake-header-nav {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 12px;
-  margin-bottom: 20px;
-  border-bottom: 2px solid #dee2e6;
 }
 
-.wireframe-header h1 {
-  font-size: 1.25rem;
-  margin: 0;
-  color: #343a40;
-}
-
-.wireframe-badge {
-  display: inline-block;
-  background-color: #e9ecef;
-  color: #495057;
-  font-size: 0.75rem;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-weight: 600;
-  text-transform: uppercase;
-  margin-top: 4px;
-}
-
-.back-link {
-  color: #495057;
+.intake-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #0284c7;
   text-decoration: none;
   font-weight: 600;
+  font-size: 0.9rem;
   padding: 6px 12px;
-  background-color: #e9ecef;
-  border: 1px solid #ced4da;
-  border-radius: 4px;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  transition: all 0.2s ease;
 }
 
-.wireframe-card {
+.intake-back-btn:hover {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.intake-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.intake-subtitle {
+  font-size: 0.95rem;
+  color: #64748b;
+  margin: 4px 0 0 0;
+  line-height: 1.4;
+}
+
+/* Section Cards */
+.intake-card {
   background-color: #ffffff;
-  border: 1px solid #ced4da;
-  border-radius: 6px;
-  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
   margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.2s ease;
 }
 
-.wireframe-card-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #495057;
-  margin-top: 0;
-  margin-bottom: 14px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #e9ecef;
+.intake-card:focus-within {
+  border-color: #93c5fd;
+}
+
+.intake-card-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
 }
 
-.wireframe-grid {
+.intake-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background-color: #e0f2fe;
+  color: #0284c7;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.intake-card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0;
+}
+
+/* Form Layout & Controls */
+.intake-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: 18px;
 }
 
-@media (min-width: 480px) {
-  .wireframe-grid-2 {
+@media (min-width: 540px) {
+  .intake-grid-2 {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-.field-group {
+.intake-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.field-label {
-  font-size: 0.875rem;
+.intake-label {
+  font-size: 0.9rem;
   font-weight: 600;
-  color: #343a40;
+  color: #334155;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.wireframe-input,
-.wireframe-select,
-.wireframe-textarea {
+.intake-unit {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: normal;
+}
+
+.intake-input,
+.intake-select,
+.intake-textarea {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #adb5bd;
-  border-radius: 4px;
-  background-color: #f8f9fa;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
   font-size: 0.95rem;
-  color: #495057;
+  color: #0f172a;
   box-sizing: border-box;
+  transition: all 0.2s ease;
+  outline: none;
 }
 
-.wireframe-input::placeholder,
-.wireframe-textarea::placeholder {
-  color: #6c757d;
-  font-style: italic;
+.intake-input::placeholder,
+.intake-textarea::placeholder {
+  color: #94a3b8;
 }
 
-.options-group {
+.intake-input:focus,
+.intake-select:focus,
+.intake-textarea:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+  background-color: #ffffff;
+}
+
+.intake-input-readonly {
+  background-color: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+/* Options / Radio Cards */
+.intake-options-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-}
-
-.wireframe-option-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.9rem;
-  color: #495057;
-  cursor: pointer;
-  background-color: #f8f9fa;
-  padding: 8px 12px;
-  border: 1px solid #ced4da;
-  border-radius: 4px;
-  flex: 1;
-  min-width: 100px;
-}
-
-.checkbox-list {
-  display: flex;
-  flex-direction: column;
   gap: 10px;
 }
 
-.checkbox-item {
+.intake-option-pill {
+  flex: 1;
+  min-width: 90px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
   font-size: 0.9rem;
-  color: #495057;
-  padding: 6px 10px;
-  background-color: #f8f9fa;
-  border: 1px solid #e9ecef;
-  border-radius: 4px;
-}
-
-.wireframe-btn-submit {
-  display: block;
-  width: 100%;
-  padding: 14px;
-  background-color: #343a40;
-  color: #ffffff;
-  font-size: 1.05rem;
-  font-weight: 700;
-  text-align: center;
-  border: none;
-  border-radius: 6px;
+  font-weight: 500;
+  color: #334155;
   cursor: pointer;
-  margin-top: 24px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: all 0.2s ease;
+  user-select: none;
+  text-align: center;
 }
 
-.wireframe-btn-submit:hover {
-  background-color: #212529;
+.intake-option-pill:hover {
+  border-color: #94a3b8;
+  background-color: #f8fafc;
+}
+
+.intake-option-pill input[type="radio"] {
+  accent-color: #0284c7;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Checkbox Grid */
+.intake-checkbox-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 540px) {
+  .intake-checkbox-list-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.intake-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  font-size: 0.9rem;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.intake-checkbox-item:hover {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.intake-checkbox-item input[type="checkbox"] {
+  accent-color: #0284c7;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Primary Action Button */
+.intake-submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  background-color: #0284c7;
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+  transition: all 0.2s ease;
+  margin-top: 28px;
+}
+
+.intake-submit-btn:hover {
+  background-color: #0369a1;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+  transform: translateY(-1px);
+}
+
+.intake-submit-btn:active {
+  transform: translateY(0);
 }

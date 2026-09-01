@@ -1,0 +1,304 @@
+/* Supervisor Dashboard Wireframe Styles */
+
+.dash-wireframe-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f8f9fa;
+  color: #212529;
+  border: 2px dashed #adb5bd;
+  border-radius: 8px;
+}
+
+.dash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #dee2e6;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dash-title-group h1 {
+  font-size: 1.5rem;
+  margin: 0;
+  color: #212529;
+}
+
+.dash-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 0.9rem;
+  color: #6c757d;
+}
+
+.dash-wireframe-badge {
+  display: inline-block;
+  background-color: #e9ecef;
+  color: #495057;
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+.dash-back-link {
+  color: #495057;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 8px 14px;
+  background-color: #ffffff;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+/* Filters Section */
+.dash-filters-card {
+  background-color: #ffffff;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.dash-section-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #343a40;
+  margin-top: 0;
+  margin-bottom: 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e9ecef;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dash-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.dash-filter-input,
+.dash-filter-select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #adb5bd;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+  font-size: 0.9rem;
+  color: #495057;
+  box-sizing: border-box;
+}
+
+/* Summary Statistics Cards */
+.dash-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.dash-stat-card {
+  background-color: #ffffff;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.dash-stat-card.high-risk-border {
+  border-left: 4px solid #dc3545;
+}
+
+.dash-stat-card.med-risk-border {
+  border-left: 4px solid #ffc107;
+}
+
+.dash-stat-card.low-risk-border {
+  border-left: 4px solid #198754;
+}
+
+.dash-stat-card.total-border {
+  border-left: 4px solid #0d6efd;
+}
+
+.dash-stat-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #6c757d;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dash-stat-value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #212529;
+}
+
+.dash-stat-subtext {
+  font-size: 0.75rem;
+  color: #6c757d;
+  margin-top: 4px;
+}
+
+/* High-Risk Alerts Section */
+.dash-alerts-card {
+  background-color: #ffffff;
+  border: 1px solid #dc3545;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 24px;
+  background-color: #fff8f8;
+}
+
+.dash-alerts-title {
+  color: #b02a37;
+  border-bottom-color: #f8d7da;
+}
+
+.dash-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dash-alert-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #ffffff;
+  border: 1px solid #f5c2c7;
+  border-left: 4px solid #dc3545;
+  padding: 12px 16px;
+  border-radius: 4px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dash-alert-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-alert-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #212529;
+}
+
+.dash-alert-detail {
+  font-size: 0.85rem;
+  color: #6c757d;
+}
+
+.dash-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dash-badge-high {
+  background-color: #f8d7da;
+  color: #842029;
+  border: 1px solid #f5c2c7;
+}
+
+.dash-badge-med {
+  background-color: #fff3cd;
+  color: #664d03;
+  border: 1px solid #ffe69c;
+}
+
+.dash-badge-low {
+  background-color: #d1e7dd;
+  color: #0f5132;
+  border: 1px solid #badbcc;
+}
+
+/* Analytics / Risk Trends Section */
+.dash-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.dash-chart-card {
+  background-color: #ffffff;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.dash-chart-placeholder {
+  height: 180px;
+  background-color: #f8f9fa;
+  border: 2px dashed #ced4da;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #6c757d;
+  gap: 8px;
+}
+
+.dash-chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 80px;
+  padding: 0 20px;
+}
+
+.dash-chart-bar {
+  width: 24px;
+  background-color: #adb5bd;
+  border-radius: 2px 2px 0 0;
+}
+
+/* Patient List Table Section */
+.dash-table-card {
+  background-color: #ffffff;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.dash-table th,
+.dash-table td {
+  padding: 12px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.dash-table th {
+  background-color: #f8f9fa;
+  color: #495057;
+  font-weight: 700;
+}
+
+.dash-table tr:hover {
+  background-color: #f8f9fa;
+}

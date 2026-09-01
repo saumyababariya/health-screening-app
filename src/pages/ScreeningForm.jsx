@@ -1,30 +1,66 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { 
+  User, 
+  Activity, 
+  Scale, 
+  HeartPulse, 
+  History, 
+  Stethoscope, 
+  FileText, 
+  ArrowLeft, 
+  ArrowRight 
+} from 'lucide-react';
 import './ScreeningForm.css';
 
 const ScreeningForm = () => {
   return (
-    <div className="intake-container">
+    <div className="intake-container animate-fade-in">
       {/* Header Area */}
       <header className="intake-header">
         <div className="intake-header-nav">
           <Link to="/" className="intake-back-btn">
-            ← Back to Home
+            <ArrowLeft size={16} /> Back to Home
           </Link>
         </div>
         <div>
-          <h1 className="intake-title">ASHA Health Screening</h1>
+          <h1 className="intake-title">ASHA Patient Health Screening</h1>
           <p className="intake-subtitle">
-            Enter patient health information for preliminary health screening
+            Enter patient physiological measurements and risk history for non-communicable disease assessment
           </p>
         </div>
       </header>
 
+      {/* Form Progress Indicator Bar */}
+      <div className="intake-progress-bar">
+        <div className="progress-step active">
+          <span className="progress-step-num">1</span> Patient Info
+        </div>
+        <div className="progress-step active">
+          <span className="progress-step-num">2</span> Lifestyle
+        </div>
+        <div className="progress-step active">
+          <span className="progress-step-num">3</span> Measurements
+        </div>
+        <div className="progress-step active">
+          <span className="progress-step-num">4</span> Vitals
+        </div>
+        <div className="progress-step active">
+          <span className="progress-step-num">5</span> Family
+        </div>
+        <div className="progress-step active">
+          <span className="progress-step-num">6</span> Diagnosis
+        </div>
+        <div className="progress-step active">
+          <span className="progress-step-num">7</span> Symptoms
+        </div>
+      </div>
+
       {/* Section 1: Patient Information */}
       <section className="intake-card">
         <div className="intake-card-header">
-          <span className="intake-card-icon">1</span>
-          <h2 className="intake-card-title">Patient Information</h2>
+          <span className="intake-card-icon"><User size={20} /></span>
+          <h2 className="intake-card-title">1. Patient Information</h2>
         </div>
         <div className="intake-grid intake-grid-2">
           <div className="intake-field">
@@ -61,8 +97,8 @@ const ScreeningForm = () => {
       {/* Section 2: Lifestyle Information */}
       <section className="intake-card">
         <div className="intake-card-header">
-          <span className="intake-card-icon">2</span>
-          <h2 className="intake-card-title">Lifestyle Information</h2>
+          <span className="intake-card-icon"><Activity size={20} /></span>
+          <h2 className="intake-card-title">2. Lifestyle Information</h2>
         </div>
         <div className="intake-grid">
           <div className="intake-field">
@@ -112,8 +148,8 @@ const ScreeningForm = () => {
       {/* Section 3: Body Measurements */}
       <section className="intake-card">
         <div className="intake-card-header">
-          <span className="intake-card-icon">3</span>
-          <h2 className="intake-card-title">Body Measurements</h2>
+          <span className="intake-card-icon"><Scale size={20} /></span>
+          <h2 className="intake-card-title">3. Body Measurements</h2>
         </div>
         <div className="intake-grid intake-grid-2">
           <div className="intake-field">
@@ -171,8 +207,8 @@ const ScreeningForm = () => {
       {/* Section 4: Vital Signs */}
       <section className="intake-card">
         <div className="intake-card-header">
-          <span className="intake-card-icon">4</span>
-          <h2 className="intake-card-title">Vital Signs</h2>
+          <span className="intake-card-icon"><HeartPulse size={20} /></span>
+          <h2 className="intake-card-title">4. Vital Signs</h2>
         </div>
         <div className="intake-grid intake-grid-2">
           <div className="intake-field">
@@ -217,8 +253,8 @@ const ScreeningForm = () => {
       {/* Section 5: Family History */}
       <section className="intake-card">
         <div className="intake-card-header">
-          <span className="intake-card-icon">5</span>
-          <h2 className="intake-card-title">Family History</h2>
+          <span className="intake-card-icon"><History size={20} /></span>
+          <h2 className="intake-card-title">5. Family History</h2>
         </div>
         <div className="intake-grid">
           <div className="intake-field">
@@ -262,8 +298,8 @@ const ScreeningForm = () => {
       {/* Section 6: Previous Diagnosis */}
       <section className="intake-card">
         <div className="intake-card-header">
-          <span className="intake-card-icon">6</span>
-          <h2 className="intake-card-title">Previous Diagnosis</h2>
+          <span className="intake-card-icon"><Stethoscope size={20} /></span>
+          <h2 className="intake-card-title">6. Previous Diagnosis</h2>
         </div>
         <div className="intake-grid">
           <div className="intake-field">
@@ -307,8 +343,8 @@ const ScreeningForm = () => {
       {/* Section 7: Symptoms and Notes */}
       <section className="intake-card">
         <div className="intake-card-header">
-          <span className="intake-card-icon">7</span>
-          <h2 className="intake-card-title">Symptoms & Clinical Notes</h2>
+          <span className="intake-card-icon"><FileText size={20} /></span>
+          <h2 className="intake-card-title">7. Symptoms & Clinical Notes</h2>
         </div>
         <div className="intake-grid">
           <div className="intake-field">
@@ -349,7 +385,8 @@ const ScreeningForm = () => {
 
       {/* Primary Submit Button */}
       <button type="button" className="intake-submit-btn">
-        Continue to Screening →
+        <span>Continue to Risk Assessment</span>
+        <ArrowRight size={20} />
       </button>
     </div>
   );

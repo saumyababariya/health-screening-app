@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { 
   CheckCircle2, 
   AlertTriangle, 
@@ -8,36 +8,27 @@ import {
   RotateCcw, 
   LayoutDashboard, 
   User, 
-  Calendar 
+  Calendar,
+  FileCheck
 } from 'lucide-react';
+import { getFakeRiskResults } from '../data/fakeRiskData';
 import './ScreeningResult.css';
 
 const ScreeningResult = () => {
-  // Sample patient screening result data matching the agreed schema
-  const sampleResult = {
-    patientId: "P-1029",
-    age: 58,
-    gender: "Male",
-    date: "Sep 02, 2026",
-    overallStatus: "High Risk",
-    diabetes: {
-      riskLevel: "Medium",
-      probability: 62,
-      factors: ["High BMI (27.4)", "Family History of Diabetes"],
-      recommendation: "Advise dietary modifications, reduce refined sugar intake, and schedule follow-up fasting glucose test in 30 days."
-    },
-    hypertension: {
-      riskLevel: "High",
-      probability: 85,
-      factors: ["High Systolic BP (165 mmHg)", "High Diastolic BP (105 mmHg)", "Dizziness Symptoms"],
-      recommendation: "Urgent referral to Community Health Center doctor for anti-hypertensive clinical evaluation and salt reduction counseling."
-    },
-    cvd: {
-      riskLevel: "High",
-      probability: 78,
-      factors: ["Severe BP", "Regular Tobacco Smoking", "Age > 55"],
-      recommendation: "Immediate referral for cardiovascular triage, cessation counseling for tobacco, and ECG monitoring at primary health center."
-    }
+  const location = useLocation();
+  const patientData = location.state?.patientData;
+
+  // Fake risk results JSON structured for Diabetes, Hypertension, and CVD
+  const fakeRiskResults = getFakeRiskResults(patientData);
+
+  const patientMeta = {
+    patientId: patientData?.patientId || `P-${Math.floor(1000 + Math.random() * 9000)}`,
+    age: patientData?.age || 58,
+    gender: patientData?.gender ? patientData.gender.charAt(0).toUpperCase() + patientData.gender.slice(1) : "Male",
+    date: patientData?.timestamp 
+      ? new Date(patientData.timestamp).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+      : "Sep 02, 2026",
+    overallStatus: "High Risk"
   };
 
   const getRiskBadge = (level) => {
@@ -77,7 +68,7 @@ const ScreeningResult = () => {
             <ArrowLeft size={16} /> New Screening
           </Link>
           <span className="badge-risk badge-high" style={{ fontSize: '0.85rem', padding: '6px 14px' }}>
-            <AlertTriangle size={16} /> Overall Status: {sampleResult.overallStatus}
+            <AlertTriangle size={16} /> Overall Status: {patientMeta.overallStatus}
           </span>
         </div>
 
@@ -88,123 +79,153 @@ const ScreeningResult = () => {
           </p>
 
           <div className="result-patient-meta">
-            <span><User size={16} /> <strong>Patient ID:</strong> {sampleResult.patientId}</span>
-            <span><strong>Age / Gender:</strong> {sampleResult.age} Years ({sampleResult.gender})</span>
-            <span><Calendar size={16} /> <strong>Screened On:</strong> {sampleResult.date}</span>
+            <span><User size={16} /> <strong>Patient ID:</strong> {patientMeta.patientId}</span>
+            <span><strong>Age / Gender:</strong> {patientMeta.age} Years ({patientMeta.gender})</span>
+            <span><Calendar size={16} /> <strong>Screened On:</strong> {patientMeta.date}</span>
           </div>
         </div>
       </header>
 
-      {/* Disease Risk Cards */}
+      {/* Received Patient Screening Data Card */}
+      {patientData && (
+        <div className="patient-submitted-card animate-fade-in">
+          <div className="patient-submitted-header">
+            <FileCheck size={20} color="#10b981" />
+            <h3 className="patient-submitted-title">Submitted Screening Data Received</h3>
+          </div>
+          <div className="patient-submitted-grid">
+            <div><strong>Age / Gender:</strong> {patientData.age} Yrs ({patientData.gender})</div>
+            <div><strong>Height / Weight:</strong> {patientData.height} cm / {patientData.weight} kg</div>
+            <div><strong>Calculated BMI:</strong> {patientData.bmi || 'N/A'}</div>
+            <div><strong>Blood Pressure:</strong> {patientData.sys_bp}/{patientData.dia_bp} mmHg</div>
+            <div><strong>Blood Glucose:</strong> {patientData.glucose} mg/dL</div>
+            <div><strong>Waist Size:</strong> {patientData.waist} cm</div>
+            <div><strong>Tobacco / Alcohol:</strong> {patientData.tobacco} / {patientData.alcohol}</div>
+            <div><strong>Activity Level:</strong> {patientData.activity}</div>
+            {patientData.symptoms && patientData.symptoms.length > 0 && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <strong>Symptoms:</strong> {patientData.symptoms.join(', ')}
+              </div>
+            )}
+            {patientData.notes && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <strong>Clinical Notes:</strong> {patientData.notes}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Disease Risk Cards (Diabetes, Hypertension, CVD) */}
       <div className="result-cards-grid">
-        {/* Diabetes Card */}
+        {/* 1. Diabetes Risk Card */}
         <div className="result-card">
           <div>
             <div className="result-card-top">
-              <span className="result-card-disease">Diabetes Risk</span>
-              {getRiskBadge(sampleResult.diabetes.riskLevel)}
+              <span className="result-card-disease">{fakeRiskResults.diabetes.diseaseName}</span>
+              {getRiskBadge(fakeRiskResults.diabetes.riskLevel)}
             </div>
 
             <div className="result-score-box">
               <div className="result-score-header">
                 <span>Probability Score</span>
-                <strong>{sampleResult.diabetes.probability}%</strong>
+                <strong>{fakeRiskResults.diabetes.probability}%</strong>
               </div>
               <div className="result-score-bar-bg">
                 <div 
                   className="result-score-bar-fill" 
                   style={{ 
-                    width: `${sampleResult.diabetes.probability}%`, 
-                    backgroundColor: getBarColor(sampleResult.diabetes.riskLevel) 
+                    width: `${fakeRiskResults.diabetes.probability}%`, 
+                    backgroundColor: getBarColor(fakeRiskResults.diabetes.riskLevel) 
                   }}
                 ></div>
               </div>
             </div>
 
-            <div className="result-factors-title">Contributing Factors</div>
+            <div className="result-factors-title">Top Contributing Factors</div>
             <div className="result-factors-tags">
-              {sampleResult.diabetes.factors.map((f, i) => (
+              {fakeRiskResults.diabetes.factors.map((f, i) => (
                 <span key={i} className="factor-badge">{f}</span>
               ))}
             </div>
           </div>
 
           <div className="result-recommendation">
-            <strong>ASHA Action:</strong> {sampleResult.diabetes.recommendation}
+            <strong>ASHA Action:</strong> {fakeRiskResults.diabetes.recommendation}
           </div>
         </div>
 
-        {/* Hypertension Card */}
+        {/* 2. Hypertension Risk Card */}
         <div className="result-card">
           <div>
             <div className="result-card-top">
-              <span className="result-card-disease">Hypertension Risk</span>
-              {getRiskBadge(sampleResult.hypertension.riskLevel)}
+              <span className="result-card-disease">{fakeRiskResults.hypertension.diseaseName}</span>
+              {getRiskBadge(fakeRiskResults.hypertension.riskLevel)}
             </div>
 
             <div className="result-score-box">
               <div className="result-score-header">
                 <span>Probability Score</span>
-                <strong>{sampleResult.hypertension.probability}%</strong>
+                <strong>{fakeRiskResults.hypertension.probability}%</strong>
               </div>
               <div className="result-score-bar-bg">
                 <div 
                   className="result-score-bar-fill" 
                   style={{ 
-                    width: `${sampleResult.hypertension.probability}%`, 
-                    backgroundColor: getBarColor(sampleResult.hypertension.riskLevel) 
+                    width: `${fakeRiskResults.hypertension.probability}%`, 
+                    backgroundColor: getBarColor(fakeRiskResults.hypertension.riskLevel) 
                   }}
                 ></div>
               </div>
             </div>
 
-            <div className="result-factors-title">Contributing Factors</div>
+            <div className="result-factors-title">Top Contributing Factors</div>
             <div className="result-factors-tags">
-              {sampleResult.hypertension.factors.map((f, i) => (
+              {fakeRiskResults.hypertension.factors.map((f, i) => (
                 <span key={i} className="factor-badge">{f}</span>
               ))}
             </div>
           </div>
 
           <div className="result-recommendation" style={{ borderLeftColor: '#ef4444' }}>
-            <strong>ASHA Action:</strong> {sampleResult.hypertension.recommendation}
+            <strong>ASHA Action:</strong> {fakeRiskResults.hypertension.recommendation}
           </div>
         </div>
 
-        {/* Cardiovascular Disease Card */}
+        {/* 3. Cardiovascular Disease (CVD) Risk Card */}
         <div className="result-card">
           <div>
             <div className="result-card-top">
-              <span className="result-card-disease">Cardiovascular (CVD) Risk</span>
-              {getRiskBadge(sampleResult.cvd.riskLevel)}
+              <span className="result-card-disease">{fakeRiskResults.cvd.diseaseName}</span>
+              {getRiskBadge(fakeRiskResults.cvd.riskLevel)}
             </div>
 
             <div className="result-score-box">
               <div className="result-score-header">
                 <span>Probability Score</span>
-                <strong>{sampleResult.cvd.probability}%</strong>
+                <strong>{fakeRiskResults.cvd.probability}%</strong>
               </div>
               <div className="result-score-bar-bg">
                 <div 
                   className="result-score-bar-fill" 
                   style={{ 
-                    width: `${sampleResult.cvd.probability}%`, 
-                    backgroundColor: getBarColor(sampleResult.cvd.riskLevel) 
+                    width: `${fakeRiskResults.cvd.probability}%`, 
+                    backgroundColor: getBarColor(fakeRiskResults.cvd.riskLevel) 
                   }}
                 ></div>
               </div>
             </div>
 
-            <div className="result-factors-title">Contributing Factors</div>
+            <div className="result-factors-title">Top Contributing Factors</div>
             <div className="result-factors-tags">
-              {sampleResult.cvd.factors.map((f, i) => (
+              {fakeRiskResults.cvd.factors.map((f, i) => (
                 <span key={i} className="factor-badge">{f}</span>
               ))}
             </div>
           </div>
 
           <div className="result-recommendation" style={{ borderLeftColor: '#ef4444' }}>
-            <strong>ASHA Action:</strong> {sampleResult.cvd.recommendation}
+            <strong>ASHA Action:</strong> {fakeRiskResults.cvd.recommendation}
           </div>
         </div>
       </div>
@@ -223,3 +244,4 @@ const ScreeningResult = () => {
 };
 
 export default ScreeningResult;
+

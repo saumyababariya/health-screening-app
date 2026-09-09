@@ -323,3 +323,148 @@
   transform: translateY(-2px);
   box-shadow: 0 14px 30px -5px rgba(2, 132, 199, 0.45);
 }
+
+/* Validation Error Styles & Indications */
+.intake-input-error,
+.intake-select-error,
+.intake-textarea-error {
+  border-color: #ef4444 !important;
+  background-color: #fef2f2 !important;
+}
+
+.intake-input-error:focus,
+.intake-select-error:focus,
+.intake-textarea-error:focus {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15) !important;
+}
+
+.intake-option-pill.intake-pill-error {
+  border-color: #fca5a5;
+  background-color: #fef2f2;
+}
+
+.intake-option-pill.selected,
+.intake-option-pill:has(input:checked) {
+  border-color: #0284c7;
+  background-color: #f0f9ff;
+  color: #0284c7;
+}
+
+.intake-error-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #dc2626;
+  font-size: 0.825rem;
+  font-weight: 600;
+  margin-top: 6px;
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* Status Banners */
+.intake-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.intake-status-banner.success {
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.intake-status-banner.error {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.intake-status-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Under-18 Referral Card Styling */
+.intake-referral-card {
+  background-color: #fffbeb;
+  border: 1px solid #fef3c7;
+  border-left: 5px solid #f59e0b;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.08);
+}
+
+.intake-referral-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.intake-referral-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: #fef3c7;
+  color: #d97706;
+  flex-shrink: 0;
+}
+
+.intake-referral-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #92400e;
+  margin: 0 0 4px 0;
+}
+
+.intake-referral-desc {
+  font-size: 0.95rem;
+  color: #b45309;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.intake-referral-body {
+  background-color: #ffffff;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.intake-referral-text {
+  font-size: 0.95rem;
+  color: #78350f;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.intake-referral-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #92400e;
+  background-color: #fef3c7;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+

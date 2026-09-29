@@ -12,17 +12,35 @@ import {
   ArrowRight,
   AlertCircle,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  ShieldCheck,
+  Search,
+  Loader2,
+  FileClock,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { saveOfflinePatient } from '../services/storage';
+import { 
+  formatAadhaarNumber, 
+  cleanAadhaarNumber, 
+  verifyMockAadhaar 
+} from '../services/aadhaar';
+import { 
+  getPatientHistory, 
+  addPatientVisit 
+} from '../services/patientHistory';
+import { getFakeRiskResults } from '../data/fakeRiskData';
 import './ScreeningForm.css';
 
 const ScreeningForm = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
+    patientId: '',
+    patientName: '',
     age: '',
     gender: '',
-    tobacco: '',
+    smoking_history: '',
     alcohol: '',
     activity: '',
     height: '',
@@ -38,9 +56,17 @@ const ScreeningForm = () => {
     prev_diabetes: '',
     prev_hypertension: '',
     prev_cvd: '',
+    on_bp_medication: '',
     symptoms: [],
     notes: ''
   });
+
+  const [aadhaarInput, setAadhaarInput] = useState('');
+  const [aadhaarStatus, setAadhaarStatus] = useState('initial'); // 'initial' | 'loading' | 'success' | 'invalid' | 'failure'
+  const [aadhaarError, setAadhaarError] = useState('');
+  const [verifiedMaskedAadhaar, setVerifiedMaskedAadhaar] = useState('');
+  const [patientHistory, setPatientHistory] = useState([]);
+  const [expandedVisitId, setExpandedVisitId] = useState(null);
 
   const [errors, setErrors] = useState({});
   const [submitStatus, setSubmitStatus] = useState(null); // 'success' | 'underage_referral' | 'error' | null
@@ -55,6 +81,92 @@ const ScreeningForm = () => {
     const heightMeters = heightNum / 100;
     const bmiVal = weightNum / (heightMeters * heightMeters);
     return bmiVal.toFixed(2);
+  };
+
+  const handleAadhaarChange = (e) => {
+    const rawVal = e.target.value;
+    const formatted = formatAadhaarNumber(rawVal);
+    setAadhaarInput(formatted);
+    if (aadhaarError) setAadhaarError('');
+    if (errors.aadhaar) setErrors(prev => ({ ...prev, aadhaar: null }));
+    if (aadhaarStatus === 'invalid' || aadhaarStatus === 'failure') {
+      setAadhaarStatus('initial');
+    }
+  };
+
+  const handleVerifyAadhaar = async (e) => {
+    if (e) e.preventDefault();
+    const clean = cleanAadhaarNumber(aadhaarInput);
+
+    // Validate 12-digit requirement before mock lookup
+    if (clean.length !== 12) {
+      setAadhaarStatus('invalid');
+      setAadhaarError('Please enter a valid 12-digit Aadhaar number.');
+      return;
+    }
+
+    setAadhaarStatus('loading');
+    setAadhaarError('');
+
+    try {
+      const response = await verifyMockAadhaar(aadhaarInput);
+      if (response.success) {
+        setAadhaarStatus('success');
+        setVerifiedMaskedAadhaar(response.data.maskedAadhaar);
+        
+        const pId = response.data.patientId || `P-${clean.slice(-4)}`;
+        
+        setFormData(prev => ({
+          ...prev,
+          patientId: pId,
+          patientName: response.data.patientName,
+          age: response.data.age.toString(),
+          gender: response.data.gender
+        }));
+
+        // Retrieve existing screening history for this patient
+        const history = getPatientHistory(pId);
+        setPatientHistory(history);
+
+        setErrors(prev => ({ ...prev, aadhaar: null, age: null, gender: null, patientName: null }));
+      } else {
+        if (response.errorType === 'INVALID_FORMAT') {
+          setAadhaarStatus('invalid');
+        } else {
+          setAadhaarStatus('failure');
+        }
+        setAadhaarError(response.message);
+      }
+    } catch (err) {
+      setAadhaarStatus('failure');
+      setAadhaarError('Unable to verify identity. Please check the Aadhaar number or continue according to the approved verification procedure.');
+    }
+  };
+
+  const handleResetAadhaar = () => {
+    setAadhaarInput('');
+    setAadhaarStatus('initial');
+    setAadhaarError('');
+    setVerifiedMaskedAadhaar('');
+    setPatientHistory([]);
+    setExpandedVisitId(null);
+    setFormData(prev => ({
+      ...prev,
+      patientId: '',
+      patientName: '',
+      age: '',
+      gender: ''
+    }));
+  };
+
+  const toggleVisitExpand = (id) => {
+    setExpandedVisitId(prev => (prev === id ? null : id));
+  };
+
+  const renderRiskBadge = (level) => {
+    if (level === 'High') return <span className="badge-risk badge-high">High</span>;
+    if (level === 'Medium') return <span className="badge-risk badge-medium">Medium</span>;
+    return <span className="badge-risk badge-low">Low</span>;
   };
 
   const handleChange = (e) => {
@@ -84,6 +196,11 @@ const ScreeningForm = () => {
   const validate = () => {
     const newErrors = {};
 
+    // 0. Aadhaar Verification
+    if (aadhaarStatus !== 'success' || !formData.patientName) {
+      newErrors.aadhaar = 'Please verify patient identity using Aadhaar before proceeding.';
+    }
+
     // 1. Age
     if (!formData.age || formData.age.toString().trim() === '') {
       newErrors.age = 'Age is required.';
@@ -99,9 +216,9 @@ const ScreeningForm = () => {
       newErrors.gender = 'Please select an option.';
     }
 
-    // 3. Tobacco Use
-    if (!formData.tobacco) {
-      newErrors.tobacco = 'Please select an option.';
+    // 3. Smoking History
+    if (!formData.smoking_history) {
+      newErrors.smoking_history = 'Please select an option.';
     }
 
     // 4. Alcohol Use
@@ -196,6 +313,11 @@ const ScreeningForm = () => {
       newErrors.prev_cvd = 'Please select an option.';
     }
 
+    // 15. BP Medication
+    if (!formData.on_bp_medication) {
+      newErrors.on_bp_medication = 'Please select an option.';
+    }
+
     return newErrors;
   };
 
@@ -209,18 +331,41 @@ const ScreeningForm = () => {
     } else {
       setErrors({});
       
-      // Save record to offline localStorage queue
-      const record = saveOfflinePatient(formData);
+      // Ensure Aadhaar fields are stripped out completely
+      const { aadhaar, aadhaarNumber, rawAadhaar, maskedAadhaar, ...sanitizedFormData } = formData;
+      
+      // 1. Calculate risk results for this visit
+      const fakeRisks = getFakeRiskResults(sanitizedFormData);
+      
+      // 2. Append new visit to longitudinal patient history (stores in localStorage)
+      const pId = formData.patientId || `P-${Math.floor(1000 + Math.random() * 9000)}`;
+      addPatientVisit(pId, sanitizedFormData, fakeRisks);
+
+      // 3. Save to offline localStorage queue
+      const record = saveOfflinePatient({
+        ...sanitizedFormData,
+        patientId: pId
+      });
       setSubmittedData(record);
 
       const ageNum = Number(formData.age);
       if (ageNum < 18) {
         setSubmitStatus('underage_referral');
-        console.log('Submitted Pediatric Data (Saved to Offline Queue & State):', record);
+        console.log('Submitted Pediatric Data (Saved to Offline Queue & History):', {
+          patientId: record.patientId,
+          patientName: record.patientName,
+          age: record.age,
+          gender: record.gender
+        });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         setSubmitStatus('success');
-        console.log('Submitted Adult Intake Form Data (Saved to Offline Queue & Navigating):', record);
+        console.log('Submitted Adult Intake Form Data (Saved to Offline Queue & History):', {
+          patientId: record.patientId,
+          patientName: record.patientName,
+          age: record.age,
+          gender: record.gender
+        });
         navigate('/result', { state: { patientData: record } });
       }
     }
@@ -307,7 +452,6 @@ const ScreeningForm = () => {
         </div>
       )}
 
-
       <form onSubmit={handleSubmit} noValidate>
         {/* Section 1: Patient Information */}
         <section className="intake-card">
@@ -315,48 +459,273 @@ const ScreeningForm = () => {
             <span className="intake-card-icon"><User size={20} /></span>
             <h2 className="intake-card-title">1. Patient Information</h2>
           </div>
-          <div className="intake-grid intake-grid-2">
-            <div className="intake-field">
-              <label className="intake-label" htmlFor="age">
-                Age <span className="intake-unit">(Years)</span>
-              </label>
-              <input
-                type="number"
-                id="age"
-                name="age"
-                value={formData.age}
-                onChange={handleChange}
-                className={`intake-input ${errors.age ? 'intake-input-error' : ''}`}
-                placeholder="e.g., 45"
-                min="0"
-                max="120"
-              />
-              {errors.age && (
-                <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.age}
-                </span>
-              )}
-            </div>
-            <div className="intake-field">
-              <label className="intake-label">Gender</label>
-              <div className="intake-options-row">
-                <label className={`intake-option-pill ${formData.gender === 'male' ? 'selected' : ''} ${errors.gender ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="gender" value="male" checked={formData.gender === 'male'} onChange={handleChange} /> Male
-                </label>
-                <label className={`intake-option-pill ${formData.gender === 'female' ? 'selected' : ''} ${errors.gender ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="gender" value="female" checked={formData.gender === 'female'} onChange={handleChange} /> Female
-                </label>
-                <label className={`intake-option-pill ${formData.gender === 'other' ? 'selected' : ''} ${errors.gender ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="gender" value="other" checked={formData.gender === 'other'} onChange={handleChange} /> Other
-                </label>
-              </div>
-              {errors.gender && (
-                <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.gender}
-                </span>
-              )}
-            </div>
+
+          {/* Privacy & Consent Message */}
+          <div className="aadhaar-privacy-notice">
+            <ShieldCheck size={18} className="privacy-icon" />
+            <span>
+              Use the patient's Aadhaar information only with the required consent and authorized verification process.
+            </span>
           </div>
+
+          {/* Aadhaar Input and Verification Controls */}
+          <div className="aadhaar-verification-box">
+            <label className="intake-label" htmlFor="aadhaarInput">
+              Aadhaar Number <span className="intake-unit">(12 Digits)</span>
+            </label>
+
+            {aadhaarStatus !== 'success' ? (
+              <div className="aadhaar-input-row">
+                <div className="aadhaar-input-field-wrap">
+                  <input
+                    type="text"
+                    id="aadhaarInput"
+                    name="aadhaarInput"
+                    value={aadhaarInput}
+                    onChange={handleAadhaarChange}
+                    className={`intake-input aadhaar-input-styled ${
+                      aadhaarStatus === 'invalid' || aadhaarStatus === 'failure' || errors.aadhaar ? 'intake-input-error' : ''
+                    }`}
+                    placeholder="XXXX XXXX XXXX"
+                    maxLength={14}
+                    disabled={aadhaarStatus === 'loading'}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleVerifyAadhaar}
+                  disabled={aadhaarStatus === 'loading'}
+                  className="aadhaar-verify-btn"
+                >
+                  {aadhaarStatus === 'loading' ? (
+                    <>
+                      <Loader2 size={16} className="spinner" /> Verifying Aadhaar...
+                    </>
+                  ) : (
+                    <>
+                      <Search size={16} /> Verify Aadhaar
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="aadhaar-success-banner">
+                <div className="aadhaar-success-info">
+                  <div className="aadhaar-badge-verified">
+                    <CheckCircle2 size={18} />
+                    <span>✓ Identity verified</span>
+                  </div>
+                  <div className="aadhaar-masked-text">
+                    Aadhaar: <strong>{verifiedMaskedAadhaar}</strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetAadhaar}
+                  className="aadhaar-reverify-btn"
+                >
+                  Change / Re-verify
+                </button>
+              </div>
+            )}
+
+            {/* Error messaging */}
+            {aadhaarStatus === 'invalid' && aadhaarError && (
+              <div className="intake-error-message">
+                <AlertCircle size={14} /> {aadhaarError}
+              </div>
+            )}
+
+            {aadhaarStatus === 'failure' && aadhaarError && (
+              <div className="intake-error-message">
+                <AlertTriangle size={14} /> {aadhaarError}
+              </div>
+            )}
+
+            {errors.aadhaar && aadhaarStatus !== 'invalid' && aadhaarStatus !== 'failure' && (
+              <div className="intake-error-message">
+                <AlertCircle size={14} /> {errors.aadhaar}
+              </div>
+            )}
+          </div>
+
+          {/* Auto-populated Verified Patient Details & Patient History */}
+          {aadhaarStatus === 'success' && (
+            <div className="patient-verified-container animate-fade-in">
+              <div className="patient-verified-grid">
+                <div className="intake-grid intake-grid-3">
+                  <div className="intake-field">
+                    <label className="intake-label" htmlFor="patientName">
+                      Patient Name <span className="intake-unit">(Verified Identity)</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="patientName"
+                      name="patientName"
+                      value={formData.patientName}
+                      readOnly
+                      className="intake-input intake-input-readonly"
+                      placeholder="Patient Name"
+                    />
+                  </div>
+
+                  <div className="intake-field">
+                    <label className="intake-label" htmlFor="age">
+                      Age <span className="intake-unit">(Years - Auto-Populated)</span>
+                    </label>
+                    <input
+                      type="number"
+                      id="age"
+                      name="age"
+                      value={formData.age}
+                      readOnly
+                      className="intake-input intake-input-readonly"
+                      placeholder="e.g., 45"
+                    />
+                  </div>
+
+                  <div className="intake-field">
+                    <label className="intake-label">
+                      Gender <span className="intake-unit">(Auto-Populated)</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="gender"
+                      name="gender"
+                      value={formData.gender ? formData.gender.charAt(0).toUpperCase() + formData.gender.slice(1) : ''}
+                      readOnly
+                      className="intake-input intake-input-readonly"
+                      placeholder="Gender"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Previous Patient History Display Section */}
+              <div className="patient-history-section">
+                <div className="history-section-header">
+                  <History size={18} className="history-header-icon" />
+                  <h3 className="history-section-title">Previous Patient History</h3>
+                </div>
+
+                {patientHistory && patientHistory.length > 0 ? (
+                  <div className="history-card">
+                    <div className="history-summary-grid">
+                      <div className="history-summary-item">
+                        <span className="summary-label">Patient Name</span>
+                        <strong className="summary-value">{formData.patientName}</strong>
+                      </div>
+                      <div className="history-summary-item">
+                        <span className="summary-label">Previous Screenings</span>
+                        <strong className="summary-value badge-count">{patientHistory.length} Screenings</strong>
+                      </div>
+                      <div className="history-summary-item">
+                        <span className="summary-label">Last Screening Date</span>
+                        <strong className="summary-value">{patientHistory[0]?.displayDate || 'N/A'}</strong>
+                      </div>
+                      <div className="history-summary-item">
+                        <span className="summary-label">Historical Diagnoses</span>
+                        <span className="summary-value-tags">
+                          {patientHistory[0]?.prev_diabetes === 'yes' && <span className="diag-tag">Diabetes</span>}
+                          {patientHistory[0]?.prev_hypertension === 'yes' && <span className="diag-tag">Hypertension</span>}
+                          {patientHistory[0]?.prev_cvd === 'yes' && <span className="diag-tag">CVD</span>}
+                          {patientHistory[0]?.prev_diabetes !== 'yes' && 
+                           patientHistory[0]?.prev_hypertension !== 'yes' && 
+                           patientHistory[0]?.prev_cvd !== 'yes' && 
+                           <span className="diag-tag none">None Recorded</span>}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="history-table-container">
+                      <div className="history-table-title">Visit History</div>
+                      <table className="history-table">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Vitals & Glucose</th>
+                            <th>Diabetes</th>
+                            <th>Hypertension</th>
+                            <th>CVD</th>
+                            <th>Details</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {patientHistory.map((visit, idx) => (
+                            <React.Fragment key={visit.visitId || idx}>
+                              <tr className={expandedVisitId === visit.visitId ? 'row-expanded' : ''}>
+                                <td style={{ fontWeight: 600 }}>{visit.displayDate}</td>
+                                <td>
+                                  <div>BP: <strong>{visit.sys_bp}/{visit.dia_bp}</strong> mmHg</div>
+                                  <div>Glucose: <strong>{visit.glucose}</strong> mg/dL</div>
+                                </td>
+                                <td>{renderRiskBadge(visit.riskResults?.diabetes?.riskLevel || 'Medium')}</td>
+                                <td>{renderRiskBadge(visit.riskResults?.hypertension?.riskLevel || 'Medium')}</td>
+                                <td>{renderRiskBadge(visit.riskResults?.cvd?.riskLevel || 'Low')}</td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleVisitExpand(visit.visitId)}
+                                    className="btn-visit-details"
+                                  >
+                                    {expandedVisitId === visit.visitId ? (
+                                      <>Less <ChevronUp size={14} /></>
+                                    ) : (
+                                      <>Details <ChevronDown size={14} /></>
+                                    )}
+                                  </button>
+                                </td>
+                              </tr>
+
+                              {expandedVisitId === visit.visitId && (
+                                <tr className="visit-detail-row">
+                                  <td colSpan="6">
+                                    <div className="visit-detail-box">
+                                      <div className="visit-detail-grid">
+                                        <div><strong>Height / Weight / BMI:</strong> {visit.height}cm / {visit.weight}kg (BMI: {visit.bmi})</div>
+                                        <div><strong>Waist Circumference:</strong> {visit.waist} cm</div>
+                                        <div><strong>Lifestyle:</strong> Smoking History: {visit.smoking_history || visit.tobacco}, Alcohol: {visit.alcohol}, Activity: {visit.activity}</div>
+                                        <div>
+                                          <strong>Recorded Diagnoses:</strong> Diabetes: {visit.prev_diabetes === 'yes' ? 'Yes' : 'No'}, HTN: {visit.prev_hypertension === 'yes' ? 'Yes' : 'No'}, CVD: {visit.prev_cvd === 'yes' ? 'Yes' : 'No'}
+                                        </div>
+                                        {visit.symptoms && visit.symptoms.length > 0 && (
+                                          <div style={{ gridColumn: '1 / -1' }}>
+                                            <strong>Symptoms Checklist:</strong> {visit.symptoms.join(', ')}
+                                          </div>
+                                        )}
+                                        {visit.notes && (
+                                          <div style={{ gridColumn: '1 / -1' }}>
+                                            <strong>Clinical Notes:</strong> {visit.notes}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )}
+                            </React.Fragment>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="history-empty-card">
+                    <FileClock size={20} className="empty-icon" />
+                    <div>
+                      <strong>No previous screening history found</strong>
+                      <p>This patient has no recorded prior visits. Today's screening will be saved as their initial screening visit.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Visual Distinction Divider */}
+              <div className="new-screening-divider">
+                <span className="divider-badge">Today's Screening Visit (Visit #{patientHistory.length + 1})</span>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Section 2: Lifestyle Information */}
@@ -367,21 +736,24 @@ const ScreeningForm = () => {
           </div>
           <div className="intake-grid">
             <div className="intake-field">
-              <label className="intake-label">Tobacco Use</label>
+              <label className="intake-label">Smoking History</label>
               <div className="intake-options-row">
-                <label className={`intake-option-pill ${formData.tobacco === 'never' ? 'selected' : ''} ${errors.tobacco ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="tobacco" value="never" checked={formData.tobacco === 'never'} onChange={handleChange} /> Never
+                <label className={`intake-option-pill ${formData.smoking_history === 'never' ? 'selected' : ''} ${errors.smoking_history ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="smoking_history" value="never" checked={formData.smoking_history === 'never'} onChange={handleChange} /> Never
                 </label>
-                <label className={`intake-option-pill ${formData.tobacco === 'occasional' ? 'selected' : ''} ${errors.tobacco ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="tobacco" value="occasional" checked={formData.tobacco === 'occasional'} onChange={handleChange} /> Occasional
+                <label className={`intake-option-pill ${formData.smoking_history === 'former' ? 'selected' : ''} ${errors.smoking_history ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="smoking_history" value="former" checked={formData.smoking_history === 'former'} onChange={handleChange} /> Former
                 </label>
-                <label className={`intake-option-pill ${formData.tobacco === 'regular' ? 'selected' : ''} ${errors.tobacco ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="tobacco" value="regular" checked={formData.tobacco === 'regular'} onChange={handleChange} /> Regular User
+                <label className={`intake-option-pill ${formData.smoking_history === 'current' ? 'selected' : ''} ${errors.smoking_history ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="smoking_history" value="current" checked={formData.smoking_history === 'current'} onChange={handleChange} /> Current
+                </label>
+                <label className={`intake-option-pill ${formData.smoking_history === 'no_info' ? 'selected' : ''} ${errors.smoking_history ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="smoking_history" value="no_info" checked={formData.smoking_history === 'no_info'} onChange={handleChange} /> No Info
                 </label>
               </div>
-              {errors.tobacco && (
+              {errors.smoking_history && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.tobacco}
+                  <AlertCircle size={14} /> {errors.smoking_history}
                 </span>
               )}
             </div>
@@ -693,6 +1065,23 @@ const ScreeningForm = () => {
               {errors.prev_cvd && (
                 <span className="intake-error-message">
                   <AlertCircle size={14} /> {errors.prev_cvd}
+                </span>
+              )}
+            </div>
+
+            <div className="intake-field">
+              <label className="intake-label">Currently taking medication for high blood pressure?</label>
+              <div className="intake-options-row">
+                <label className={`intake-option-pill ${formData.on_bp_medication === 'yes' ? 'selected' : ''} ${errors.on_bp_medication ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="on_bp_medication" value="yes" checked={formData.on_bp_medication === 'yes'} onChange={handleChange} /> Yes
+                </label>
+                <label className={`intake-option-pill ${formData.on_bp_medication === 'no' ? 'selected' : ''} ${errors.on_bp_medication ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="on_bp_medication" value="no" checked={formData.on_bp_medication === 'no'} onChange={handleChange} /> No
+                </label>
+              </div>
+              {errors.on_bp_medication && (
+                <span className="intake-error-message">
+                  <AlertCircle size={14} /> {errors.on_bp_medication}
                 </span>
               )}
             </div>

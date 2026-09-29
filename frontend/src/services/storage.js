@@ -27,17 +27,25 @@ export const saveOfflinePatient = (patientData) => {
     const patientId = patientData.patientId || `P-${Math.floor(100000 + Math.random() * 900000)}`;
     const submittedAt = new Date().toISOString();
 
+    // Explicitly exclude any Aadhaar fields to guarantee privacy and compliance
+    const { aadhaar, aadhaarNumber, rawAadhaar, maskedAadhaar, ...cleanData } = patientData;
+
     const record = {
       localId,
       patientId,
       syncStatus: 'pending',
       submittedAt,
-      ...patientData
+      ...cleanData
     };
 
     const updated = [record, ...existing];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    console.log('Saved screening record to offline localStorage queue:', record);
+    console.log('Saved screening record to offline localStorage queue (Aadhaar excluded):', {
+      localId: record.localId,
+      patientId: record.patientId,
+      patientName: record.patientName || 'N/A',
+      submittedAt: record.submittedAt
+    });
     return record;
   } catch (error) {
     console.error('Error saving patient to offline localStorage:', error);

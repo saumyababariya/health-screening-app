@@ -1,4 +1,4 @@
-/* Polished Healthcare SaaS Supervisor Dashboard Styles */
+/* Polished Healthcare Supervisor Dashboard Styles */
 
 .dash-shell-container {
   max-width: 1200px;
@@ -13,7 +13,7 @@
   align-items: flex-start;
   padding-bottom: 20px;
   margin-bottom: 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border);
   flex-wrap: wrap;
   gap: 16px;
 }
@@ -21,7 +21,7 @@
 .dash-title-wrapper h1 {
   font-size: 1.85rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--color-text);
   margin: 0;
   letter-spacing: -0.02em;
 }
@@ -29,7 +29,7 @@
 .dash-subtitle-text {
   margin: 4px 0 0 0;
   font-size: 0.95rem;
-  color: #64748b;
+  color: var(--color-text-secondary);
 }
 
 .dash-meta-info {
@@ -38,36 +38,32 @@
   gap: 12px;
   margin-top: 10px;
   font-size: 0.825rem;
-  color: #475569;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   padding: 6px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
 }
 
 .dash-home-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #0284c7;
+  color: var(--color-primary);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.9rem;
   padding: 10px 18px;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  transition: all 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-normal);
 }
 
 .dash-home-btn:hover {
-  background-color: #f0f9ff;
-  border-color: #bae6fd;
-  color: #0369a1;
-  transform: translateY(-1px);
+  background-color: var(--color-primary-lightest);
+  border-color: var(--color-primary);
 }
 
 /* Summary Statistics Cards */
@@ -79,22 +75,18 @@
 }
 
 .dash-stat-box {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 22px;
-  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
-  position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: all 0.2s ease;
+  transition: all var(--transition-normal);
 }
 
 .dash-stat-box:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px -5px rgba(0,0,0,0.05);
+  border-color: var(--color-primary);
 }
 
 .dash-stat-top {
@@ -107,21 +99,21 @@
 .dash-stat-icon-wrapper {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.icon-total { background-color: #f0f9ff; color: #0284c7; }
-.icon-high { background-color: #fef2f2; color: #dc2626; }
-.icon-med { background-color: #fffbeb; color: #d97706; }
-.icon-low { background-color: #f0fdf4; color: #16a34a; }
+.icon-total { background-color: var(--color-primary-lightest); color: var(--color-primary); }
+.icon-high { background-color: var(--color-danger-bg); color: var(--color-danger); }
+.icon-med { background-color: var(--color-warning-bg); color: var(--color-warning); }
+.icon-low { background-color: var(--color-success-bg); color: var(--color-success); }
 
 .dash-stat-title {
   font-size: 0.825rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -129,28 +121,27 @@
 .dash-stat-num {
   font-size: 2.25rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--color-text);
   line-height: 1;
   margin-bottom: 6px;
 }
 
-.dash-stat-num.num-high { color: #dc2626; }
-.dash-stat-num.num-med { color: #d97706; }
-.dash-stat-num.num-low { color: #16a34a; }
+.dash-stat-num.num-high { color: var(--color-danger); }
+.dash-stat-num.num-med { color: var(--color-warning); }
+.dash-stat-num.num-low { color: var(--color-success); }
 
 .dash-stat-desc {
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--color-text-secondary);
 }
 
 /* Common Section Card */
 .dash-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 18px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 24px;
   margin-bottom: 28px;
-  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
 }
 
 .dash-card-header {
@@ -159,7 +150,7 @@
   align-items: center;
   margin-bottom: 20px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-border);
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -167,7 +158,7 @@
 .dash-card-title {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
   margin: 0;
   display: flex;
   align-items: center;
@@ -176,25 +167,25 @@
 
 /* High-Risk Alerts Section */
 .dash-alerts-card {
-  border-color: #fca5a5;
-  background-color: #ffffff;
+  border-color: var(--color-danger-border);
+  background-color: var(--color-surface);
 }
 
 .dash-alerts-header {
-  border-bottom-color: #fee2e2;
+  border-bottom-color: var(--color-danger-bg);
 }
 
 .dash-alerts-title {
-  color: #991b1b;
+  color: var(--color-danger);
 }
 
 .dash-alert-pill-count {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
   font-size: 0.775rem;
   font-weight: 700;
   padding: 4px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .dash-alert-grid {
@@ -204,10 +195,10 @@
 }
 
 .dash-alert-card {
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  border-left: 5px solid #ef4444;
-  border-radius: 12px;
+  background-color: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-left: 5px solid var(--color-danger);
+  border-radius: var(--radius-md);
   padding: 18px;
   display: flex;
   justify-content: space-between;
@@ -225,22 +216,22 @@
 .dash-alert-id {
   font-size: 1.05rem;
   font-weight: 800;
-  color: #7f1d1d;
+  color: var(--color-text);
 }
 
 .dash-alert-concern {
   font-size: 0.925rem;
   font-weight: 700;
-  color: #991b1b;
+  color: var(--color-danger);
 }
 
 .dash-alert-factors {
   font-size: 0.85rem;
-  color: #475569;
+  color: var(--color-text-secondary);
 }
 
 .dash-alert-factors strong {
-  color: #1e293b;
+  color: var(--color-text);
 }
 
 /* Badges */
@@ -249,7 +240,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 0.775rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -257,21 +248,21 @@
 }
 
 .badge-high {
-  background-color: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
 }
 
 .badge-medium {
-  background-color: #fffbeb;
-  color: #92400e;
-  border: 1px solid #fef3c7;
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
 }
 
 .badge-low {
-  background-color: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
 }
 
 /* Risk Trends Section */
@@ -282,37 +273,38 @@
 }
 
 .dash-trend-block {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 18px;
 }
 
 .dash-trend-label {
   font-size: 0.925rem;
   font-weight: 700;
-  color: #334155;
+  color: var(--color-text);
   margin-bottom: 12px;
 }
 
 .dash-bar-container {
   display: flex;
   height: 22px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   margin-bottom: 12px;
-  background-color: #e2e8f0;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
 }
 
-.dash-bar-high { background-color: #ef4444; }
-.dash-bar-med { background-color: #f59e0b; }
-.dash-bar-low { background-color: #10b981; }
+.dash-bar-high { background-color: var(--color-danger); }
+.dash-bar-med { background-color: var(--color-warning); }
+.dash-bar-low { background-color: var(--color-success); }
 
 .dash-legend-row {
   display: flex;
   gap: 16px;
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--color-text-secondary);
   flex-wrap: wrap;
 }
 
@@ -342,27 +334,28 @@
 }
 
 .dash-patient-table th {
-  background-color: #f8fafc;
-  color: #475569;
+  background-color: var(--color-background);
+  color: var(--color-text);
   font-weight: 700;
   padding: 14px 16px;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--color-border);
   white-space: nowrap;
 }
 
 .dash-patient-table td {
   padding: 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-border);
   vertical-align: middle;
+  color: var(--color-text);
 }
 
 .dash-patient-table tr:hover td {
-  background-color: #f8fafc;
+  background-color: var(--color-background);
 }
 
 .dash-cell-factors {
   font-size: 0.775rem;
-  color: #64748b;
+  color: var(--color-text-secondary);
   margin-top: 4px;
 }
 
@@ -370,10 +363,10 @@
 .dash-empty-state {
   text-align: center;
   padding: 40px 20px;
-  background-color: #f8fafc;
-  border: 2px dashed #cbd5e1;
-  border-radius: 14px;
-  color: #64748b;
+  background-color: var(--color-background);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-secondary);
   margin: 12px 0;
 }
 
@@ -384,21 +377,21 @@
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background-color: #f0f9ff;
-  color: #0284c7;
+  background-color: var(--color-primary-lightest);
+  color: var(--color-primary);
   margin-bottom: 12px;
 }
 
 .dash-empty-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #334155;
+  color: var(--color-text);
   margin-bottom: 4px;
 }
 
 .dash-empty-desc {
   font-size: 0.9rem;
-  color: #64748b;
+  color: var(--color-text-secondary);
   max-width: 440px;
   margin: 0 auto;
 }

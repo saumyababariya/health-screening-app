@@ -1,0 +1,723 @@
+/* Healthcare Intake Form UI Styles - Asha HealthScreen */
+
+.intake-container {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 24px 16px 60px 16px;
+}
+
+/* Header Area */
+.intake-header {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.intake-header-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.intake-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 8px 14px;
+  background-color: var(--color-primary-lightest);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-normal);
+}
+
+.intake-back-btn:hover {
+  background-color: var(--color-surface);
+  border-color: var(--color-primary);
+}
+
+.intake-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--color-text);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.intake-subtitle {
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+  margin: 6px 0 0 0;
+  line-height: 1.4;
+}
+
+/* Form Progress Indicator Bar */
+.intake-progress-bar {
+  display: flex;
+  justify-content: space-between;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  gap: 8px;
+}
+
+.progress-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.progress-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-background);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+}
+
+.progress-step.active {
+  color: var(--color-primary);
+}
+
+.progress-step.active .progress-step-num {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  border-color: var(--color-primary);
+}
+
+/* Section Cards */
+.intake-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 20px;
+  transition: all var(--transition-normal);
+}
+
+.intake-card:focus-within {
+  border-color: var(--color-primary);
+}
+
+.intake-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.intake-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background-color: var(--color-primary-lightest);
+  color: var(--color-primary);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+}
+
+.intake-card-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+/* Form Layout & Controls */
+.intake-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 600px) {
+  .intake-grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.intake-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.intake-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.intake-unit {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.intake-input,
+.intake-select,
+.intake-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  font-size: 0.95rem;
+  color: var(--color-text);
+  box-sizing: border-box;
+  transition: all var(--transition-normal);
+  outline: none;
+}
+
+.intake-input::placeholder,
+.intake-textarea::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.intake-input:focus,
+.intake-select:focus,
+.intake-textarea:focus {
+  border-color: var(--color-primary);
+}
+
+.intake-input-readonly {
+  background-color: var(--color-background);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+  font-weight: 600;
+}
+
+/* Options / Radio Cards */
+.intake-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.intake-option-pill {
+  flex: 1;
+  min-width: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  user-select: none;
+  text-align: center;
+}
+
+.intake-option-pill:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-surface-secondary);
+}
+
+.intake-option-pill input[type="radio"] {
+  accent-color: var(--color-primary);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Checkbox List */
+.intake-checkbox-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 540px) {
+  .intake-checkbox-list-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.intake-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-background);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+}
+
+.intake-checkbox-item:hover {
+  background-color: var(--color-surface-secondary);
+  border-color: var(--color-primary);
+}
+
+.intake-checkbox-item input[type="checkbox"] {
+  accent-color: var(--color-primary);
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* Submit Button */
+.intake-submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 18px;
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  margin-top: 24px;
+}
+
+.intake-submit-btn:hover {
+  opacity: 0.95;
+  transform: translateY(-1px);
+}
+
+/* Validation Error Styles & Indications */
+.intake-input-error,
+.intake-select-error,
+.intake-textarea-error {
+  border-color: var(--color-danger) !important;
+  background-color: var(--color-danger-bg) !important;
+}
+
+.intake-option-pill.intake-pill-error {
+  border-color: var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+}
+
+.intake-option-pill.selected,
+.intake-option-pill:has(input:checked) {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-lightest);
+  color: var(--color-primary);
+}
+
+.intake-error-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-danger);
+  font-size: 0.825rem;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+/* Status Banners */
+.intake-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  margin-bottom: 24px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.intake-status-banner.success {
+  background-color: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+  color: var(--color-success);
+}
+
+.intake-status-banner.error {
+  background-color: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
+}
+
+/* Under-18 Referral Card Styling */
+.intake-referral-card {
+  background-color: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-left: 5px solid var(--color-warning);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.intake-referral-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.intake-referral-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-warning);
+  flex-shrink: 0;
+}
+
+.intake-referral-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--color-warning);
+  margin: 0 0 4px 0;
+}
+
+.intake-referral-desc {
+  font-size: 0.95rem;
+  color: var(--color-text);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.intake-referral-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-warning);
+  background-color: var(--color-surface);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+}
+
+/* Aadhaar Privacy & Consent Notice */
+.aadhaar-privacy-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: var(--color-primary-lightest);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+/* Aadhaar Verification Box */
+.aadhaar-verification-box {
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.aadhaar-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (min-width: 520px) {
+  .aadhaar-input-row {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.aadhaar-input-field-wrap {
+  flex: 1;
+}
+
+.aadhaar-input-styled {
+  font-family: inherit;
+  font-size: 1.1rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em;
+}
+
+.aadhaar-verify-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.aadhaar-verify-btn:hover:not(:disabled) {
+  opacity: 0.95;
+}
+
+/* Aadhaar Verification Success Banner */
+.aadhaar-success-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background-color: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  margin-top: 8px;
+}
+
+@media (min-width: 520px) {
+  .aadhaar-success-banner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.aadhaar-success-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aadhaar-badge-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-success);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.aadhaar-masked-text {
+  font-size: 0.875rem;
+  color: var(--color-text);
+}
+
+.aadhaar-reverify-btn {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* Patient Verified Details Grid */
+.patient-verified-grid {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--color-border);
+}
+
+@media (min-width: 680px) {
+  .intake-grid-3 {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+/* Patient History Section */
+.patient-history-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.history-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: var(--color-text);
+}
+
+.history-header-icon {
+  color: var(--color-primary);
+}
+
+.history-section-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.history-card {
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+}
+
+.history-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.history-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.summary-value {
+  font-size: 0.95rem;
+  color: var(--color-text);
+}
+
+.badge-count {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--color-primary-lightest);
+  color: var(--color-primary);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.summary-value-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.diag-tag {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.diag-tag.none {
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+/* History Visit Table */
+.history-table-container {
+  overflow-x: auto;
+}
+
+.history-table-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  background-color: var(--color-surface);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.history-table th {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  text-align: left;
+  padding: 10px 12px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.history-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  vertical-align: middle;
+}
+
+.history-table tr.row-expanded td {
+  background-color: var(--color-primary-lightest);
+}
+
+.btn-visit-details {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.visit-detail-row td {
+  background-color: var(--color-background);
+  padding: 12px;
+}
+
+.visit-detail-box {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.visit-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--color-text);
+}

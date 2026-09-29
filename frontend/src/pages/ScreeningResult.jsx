@@ -100,7 +100,7 @@ const ScreeningResult = () => {
             <div><strong>Blood Pressure:</strong> {patientData.sys_bp}/{patientData.dia_bp} mmHg</div>
             <div><strong>Blood Glucose:</strong> {patientData.glucose} mg/dL</div>
             <div><strong>Waist Size:</strong> {patientData.waist} cm</div>
-            <div><strong>Tobacco / Alcohol:</strong> {patientData.tobacco} / {patientData.alcohol}</div>
+            <div><strong>Smoking / Alcohol:</strong> {patientData.smoking_history || patientData.tobacco} / {patientData.alcohol}</div>
             <div><strong>Activity Level:</strong> {patientData.activity}</div>
             {patientData.symptoms && patientData.symptoms.length > 0 && (
               <div style={{ gridColumn: '1 / -1' }}>
@@ -234,9 +234,6 @@ const ScreeningResult = () => {
       <div className="result-actions">
         <Link to="/screening" className="btn-action-primary">
           <RotateCcw size={18} /> Perform Another Screening
-        </Link>
-        <Link to="/dashboard" className="btn-action-secondary">
-          <LayoutDashboard size={18} /> View Supervisor Dashboard
         </Link>
       </div>
     </div>

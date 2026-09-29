@@ -1,0 +1,122 @@
+import React from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { 
+  Activity, 
+  ClipboardList, 
+  LayoutDashboard, 
+  FileSpreadsheet, 
+  Home, 
+  LogOut, 
+  UserCheck,
+  Sun,
+  Moon
+} from 'lucide-react';
+import { getCurrentUser, logout } from '../services/auth';
+import './Navbar.css';
+
+const Navbar = ({ theme, toggleTheme }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const user = getCurrentUser();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  // If on login page and not logged in, don't show regular links
+  const isLoginPage = location.pathname === '/login';
+
+  return (
+    <header className="navbar-container">
+      <div className="navbar-inner">
+        <NavLink to={user ? "/" : "/login"} className="navbar-brand">
+          <div className="navbar-logo-icon">
+            <Activity size={22} strokeWidth={2.5} />
+          </div>
+          <div className="navbar-brand-text">
+            <span className="navbar-title">ASHA HealthScreen</span>
+            <span className="navbar-tag">PWA Platform</span>
+          </div>
+        </NavLink>
+
+        {user && !isLoginPage && (
+          <nav className="navbar-nav-wrapper">
+            <ul className="navbar-links">
+              <li>
+                <NavLink to="/" end className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+                  <Home size={16} />
+                  <span>Home</span>
+                </NavLink>
+              </li>
+              {user.role === 'ASHA' && (
+                <>
+                  <li>
+                    <NavLink to="/screening" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+                      <ClipboardList size={16} />
+                      <span>Intake Form</span>
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/result" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+                      <FileSpreadsheet size={16} />
+                      <span>Results</span>
+                    </NavLink>
+                  </li>
+                </>
+              )}
+              {user.role === 'SUPERVISOR' && (
+                <li>
+                  <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link nav-link-supervisor')}>
+                    <LayoutDashboard size={16} />
+                    <span>Supervisor Dashboard</span>
+                  </NavLink>
+                </li>
+              )}
+            </ul>
+
+            <div className="navbar-user-section">
+              <div className="user-profile-badge">
+                <UserCheck size={16} className="user-badge-icon" />
+                <div className="user-info-text">
+                  <span className="user-name">{user.name}</span>
+                  <span className={`user-role-chip ${user.role.toLowerCase()}`}>{user.role}</span>
+                </div>
+              </div>
+
+              <button 
+                type="button" 
+                onClick={toggleTheme} 
+                className="btn-theme-toggle"
+                title="Toggle Theme"
+                aria-label="Toggle Theme"
+              >
+                {theme === 'dark' ? <Moon size={18} /> : <Sun size={18} />}
+              </button>
+
+              <button 
+                type="button" 
+                onClick={handleLogout} 
+                className="btn-logout"
+                title="Log Out of System"
+              >
+                <LogOut size={16} />
+                <span className="logout-text">Logout</span>
+              </button>
+            </div>
+          </nav>
+        )}
+
+        {!user && !isLoginPage && (
+          <div className="navbar-links">
+            <NavLink to="/login" className="nav-link active">
+              Sign In
+            </NavLink>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+};
+
+export default Navbar;

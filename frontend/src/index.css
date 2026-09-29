@@ -1,0 +1,177 @@
+/* Professional Healthcare Application Design System - Global CSS */
+
+:root {
+  /* LIGHT THEME VARIABLES */
+  --color-primary: #7FAFC4;
+  --color-primary-soft: #DCEEF5;
+  --color-primary-lightest: #F2F8FA;
+  
+  --color-background: #F7FAFB;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #F7FAFB;
+  
+  --color-text: #24343B;
+  --color-text-secondary: #66777E;
+  
+  --color-border: #D9E5E9;
+  
+  --color-success: #8FB8A8;
+  --color-success-bg: rgba(143, 184, 168, 0.1);
+  --color-success-border: #8FB8A8;
+  
+  --color-warning: #D9B77A;
+  --color-warning-bg: rgba(217, 183, 122, 0.1);
+  --color-warning-border: #D9B77A;
+  
+  --color-danger: #D9827C;
+  --color-danger-bg: rgba(217, 130, 124, 0.1);
+  --color-danger-border: #D9827C;
+  
+  /* Shared Defaults */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  
+  --shadow-sm: 0 1px 2px rgba(36, 52, 59, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(36, 52, 59, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(36, 52, 59, 0.05);
+  
+  --radius-sm: 4px;
+  --radius-md: 8px; /* Control radius */
+  --radius-lg: 12px; /* Panel radius */
+  --radius-xl: 14px; /* Large container */
+  --radius-pill: 9999px;
+  
+  /* Touch target */
+  --touch-min: 44px;
+  
+  /* Transitions */
+  --transition-normal: 200ms ease;
+}
+
+[data-theme="dark"] {
+  /* DARK THEME VARIABLES */
+  --color-primary: #8FC4D8;
+  --color-primary-soft: #304149;
+  --color-primary-lightest: #223138;
+  
+  --color-background: #11191D;
+  --color-surface: #192429;
+  --color-surface-secondary: #223138;
+  
+  --color-text: #E8F1F3;
+  --color-text-secondary: #A8B8BD;
+  
+  --color-border: #304149;
+  
+  --color-success: #8FBEAE;
+  --color-success-bg: rgba(143, 190, 174, 0.15);
+  --color-success-border: #8FBEAE;
+  
+  --color-warning: #D8B879;
+  --color-warning-bg: rgba(216, 184, 121, 0.15);
+  --color-warning-border: #D8B879;
+  
+  --color-danger: #D98A84;
+  --color-danger-bg: rgba(217, 138, 132, 0.15);
+  --color-danger-border: #D98A84;
+  
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--transition-normal), color var(--transition-normal);
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Global focus state for inputs and buttons */
+input:focus, select:focus, textarea:focus, button:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-soft);
+}
+
+/* Base button reset */
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  transition: all var(--transition-normal);
+}
+
+button:disabled, input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Standard Inputs */
+input, select, textarea {
+  font-family: inherit;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  min-height: var(--touch-min);
+  transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+/* Global Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Risk Colours Utility Classes */
+.text-sage { color: var(--color-success); }
+.text-amber { color: var(--color-warning); }
+.text-coral { color: var(--color-danger); }
+.text-blue { color: var(--color-primary); }
+
+.bg-sage-light { background-color: var(--color-success-bg); }
+.bg-amber-light { background-color: var(--color-warning-bg); }
+.bg-coral-light { background-color: var(--color-danger-bg); }
+
+/* Common UI Elements */
+.panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  transition: background-color var(--transition-normal), border-color var(--transition-normal);
+}
+
+.divider {
+  height: 1px;
+  background-color: var(--color-border);
+  margin: 16px 0;
+  transition: background-color var(--transition-normal);
+}

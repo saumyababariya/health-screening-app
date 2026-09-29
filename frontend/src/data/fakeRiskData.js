@@ -75,11 +75,11 @@ export const getFakeRiskResults = (patientData) => {
     },
     cvd: {
       diseaseName: "Cardiovascular (CVD) Risk",
-      riskLevel: (sysBp && sysBp >= 140) || (patientData.tobacco && patientData.tobacco !== 'never') ? "High" : "Low",
+      riskLevel: (sysBp && sysBp >= 140) || (patientData.smoking_history && patientData.smoking_history !== 'never' && patientData.smoking_history !== 'no_info') || (patientData.tobacco && patientData.tobacco !== 'never') ? "High" : "Low",
       probability: (sysBp && sysBp >= 140) ? 78 : 32,
       factors: [
         sysBp ? `High Blood Pressure (${sysBp} mmHg)` : "High Blood Pressure",
-        patientData.tobacco ? `Tobacco History (${patientData.tobacco})` : "Smoking History",
+        patientData.smoking_history ? `Smoking History (${patientData.smoking_history})` : patientData.tobacco ? `Tobacco History (${patientData.tobacco})` : "Smoking History",
         patientData.age ? `Age (${patientData.age} Yrs)` : "Age Factors"
       ],
       recommendation: "Immediate referral for cardiovascular triage, cessation counseling for tobacco, and ECG monitoring at primary health center."

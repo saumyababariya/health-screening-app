@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+joblib
+pytest
+
+scikit-learn==1.6.1
+shap==0.52.0
+shapely==2.1.2
+xgboost==3.4.1

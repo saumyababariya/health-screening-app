@@ -1,0 +1,99 @@
+{
+    "dataset_information": {
+        "target": "diabetes",
+        "X_train_shape": [
+            118954,
+            14
+        ],
+        "X_test_shape": [
+            16552,
+            14
+        ],
+        "logical_features": [
+            "gender",
+            "age",
+            "hypertension",
+            "heart_disease",
+            "smoking_history",
+            "bmi",
+            "blood_glucose_level"
+        ],
+        "encoded_feature_count": 14,
+        "random_state": 42
+    },
+    "baseline_models": {
+        "Logistic Regression": {
+            "cross_validation": {
+                "accuracy": 0.8011836489999814,
+                "precision": 0.8083307905473776,
+                "recall": 0.789599351023993,
+                "f1": 0.798854272407947,
+                "roc_auc": 0.8932637915196864
+            },
+            "test": {
+                "accuracy": 0.8110802319961334,
+                "precision": 0.32577220077220076,
+                "recall": 0.8021390374331551,
+                "f1": 0.4633602196670671,
+                "roc_auc": 0.8941116649277727
+            }
+        },
+        "Random Forest": {
+            "cross_validation": {
+                "accuracy": 0.932032548964961,
+                "precision": 0.9283458678368689,
+                "recall": 0.9363451439730006,
+                "f1": 0.9323259867308202,
+                "roc_auc": 0.9822938144801905
+            },
+            "test": {
+                "accuracy": 0.8994079265345578,
+                "precision": 0.5046875,
+                "recall": 0.5757575757575758,
+                "f1": 0.5378850957535387,
+                "roc_auc": 0.8828682955725797
+            }
+        },
+        "XGBoost": {
+            "cross_validation": {
+                "accuracy": 0.9490895605557921,
+                "precision": 0.9791301721269337,
+                "recall": 0.9177497284154985,
+                "f1": 0.9474441093311372,
+                "roc_auc": 0.988226716161868
+            },
+            "test": {
+                "accuracy": 0.930159497341711,
+                "precision": 0.7397634212920837,
+                "recall": 0.483065953654189,
+                "f1": 0.5844716031631919,
+                "roc_auc": 0.9196928877017336
+            }
+        }
+    },
+    "selected_model": "Random Forest",
+    "tuning_configuration": {
+        "cv_folds": 5,
+        "scoring": "recall",
+        "random_state": 42,
+        "n_iter": 20,
+        "best_params": {
+            "n_estimators": 100,
+            "min_samples_split": 5,
+            "min_samples_leaf": 1,
+            "max_features": null,
+            "max_depth": 30,
+            "class_weight": "balanced_subsample"
+        }
+    },
+    "tuned_model_metrics": {
+        "test": {
+            "accuracy": 0.9159618173030449,
+            "precision": 0.5950520833333334,
+            "recall": 0.5430778371954843,
+            "f1": 0.5678782230506368,
+            "roc_auc": 0.8991097214344951
+        }
+    },
+    "sklearn_version": "1.6.1"
+}

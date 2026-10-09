@@ -4,8 +4,8 @@ Test ML Pipeline (Week 5 — Task 4)
 import pytest
 import os
 import joblib
-from backend.app.ml.rules import calculate_hypertension
-from backend.app.ml.predictor import HealthScreeningPredictor
+from app.ml.rules import calculate_hypertension
+from app.ml.predictor import HealthScreeningPredictor
 
 def test_hypertension_positive_sys():
     assert calculate_hypertension(145, 80) == 1

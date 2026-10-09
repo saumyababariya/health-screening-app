@@ -3,7 +3,7 @@ Tests for Clinical Intake and Feature Schema Validation (Week 6 — Task 1)
 """
 import pytest
 from pydantic import ValidationError
-from backend.app.schemas.features import PatientIdentity, ClinicalIntake, PredictRequest
+from app.schemas.features import PatientIdentity, ClinicalIntake, PredictRequest
 
 def test_valid_payload_1_normal_case():
     payload = {

@@ -4,7 +4,7 @@ Tests the FastAPI prediction endpoint using TestClient on valid Task 1 payloads.
 """
 import pytest
 from fastapi.testclient import TestClient
-from backend.app.main import app
+from app.main import app
 
 client = TestClient(app)
 

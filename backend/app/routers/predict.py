@@ -5,8 +5,8 @@ Strips identity fields, maps probabilities/SHAP to plain language factors, and i
 """
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException
-from backend.app.schemas.features import PredictRequest, ClinicalIntake
-from backend.app.ml.predictor import HealthScreeningPredictor
+from app.schemas.features import PredictRequest, ClinicalIntake
+from app.ml.predictor import HealthScreeningPredictor
 
 router = APIRouter(tags=["predict"])
 

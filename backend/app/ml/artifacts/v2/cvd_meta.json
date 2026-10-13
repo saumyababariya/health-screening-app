@@ -1,0 +1,92 @@
+{
+  "model_version": "2.0.0",
+  "created": "2026-10-13T22:55:37",
+  "dataset": "cvd",
+  "target": "TenYearCHD",
+  "intended_use": "Screening and decision support only. Predictions are risk estimates, not a diagnosis. Not validated on Indian field data.",
+  "feature_names": [
+    "age",
+    "sex",
+    "currentSmoker",
+    "cigsPerDay",
+    "BPMeds",
+    "prevalentHyp",
+    "diabetes",
+    "sysBP",
+    "diaBP",
+    "BMI",
+    "heartRate",
+    "glucose"
+  ],
+  "thresholds": {
+    "t_screen": 0.14,
+    "t_high": 0.28
+  },
+  "band_definition": "Low < t_screen <= Medium < t_high <= High (on the calibrated probability)",
+  "scaler": {
+    "mean": [
+      49.66391509433962,
+      0.42865566037735847,
+      0.49204009433962265,
+      8.959021226415095,
+      0.02830188679245283,
+      0.310436320754717,
+      0.025943396226415096,
+      132.43985849056602,
+      82.8841391509434,
+      25.82453419811321,
+      75.89121462264151,
+      81.58844339622641
+    ],
+    "scale": [
+      8.571715760985699,
+      0.4948838098016636,
+      0.49993663588686715,
+      11.918123090666015,
+      0.16583392293629196,
+      0.46267225063860423,
+      0.15896646318847987,
+      22.032912045109295,
+      11.892166919728076,
+      4.115372293105302,
+      12.007206687643308,
+      22.955488274410705
+    ]
+  },
+  "versions_at_packaging": {
+    "numpy": "2.1.3",
+    "xgboost": "3.4.1",
+    "scikit-learn": "1.6.1"
+  },
+  "source_sha256": {
+    "cvd_base_pipeline.pkl": "a19b4f1a0dd5a38d2925571b27cfec634f3511f8de0961b1b253cfbf184d6b08",
+    "cvd_calibrator.pkl": "3aee625758dd08fcb20593dd0d87bb02f5b13888fb7bbee4869aad6acf2d588a"
+  },
+  "logistic_regression": {
+    "coef": [
+      0.638595822551721,
+      0.18579436425979076,
+      0.03164090955004489,
+      0.25988391369273256,
+      0.09564137562818897,
+      0.07494094938728921,
+      0.058668855938767965,
+      0.2616967219793273,
+      0.045741970053468375,
+      0.03425375257205076,
+      -0.032954583782947376,
+      0.1233317446932792
+    ],
+    "intercept": -0.2728416124715271
+  },
+  "calibrator": {
+    "type": "platt",
+    "input": "logit(clip(raw probability, eps, 1 - eps))",
+    "clip_epsilon": 1e-06,
+    "slope": 0.9331586909959823,
+    "intercept": -1.7098692070715558
+  },
+  "cvd_input_diabetes_threshold": 0.21,
+  "cvd_input_diabetes_rule": "diabetes_flag_for_cvd = 1 if calibrated diabetes probability >= cvd_input_diabetes_threshold else 0",
+  "shap": "Exact linear SHAP: coef * scaled value (log-odds). Equals shap.LinearExplainer with a zero background because the scaled training features have mean 0."
+}

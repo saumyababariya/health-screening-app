@@ -1,0 +1,251 @@
+{
+  "dataset": "cvd",
+  "uses_test_data": true,
+  "frozen_models": true,
+  "n_test": 848,
+  "n_test_positives": 129,
+  "test_prevalence": 0.15212264150943397,
+  "bootstrap": {
+    "n_resamples": 2000,
+    "random_state": 42,
+    "unit": "test rows",
+    "interval": "percentile 95%"
+  },
+  "frozen_thresholds": {
+    "t_screen": 0.14,
+    "t_high": 0.28,
+    "recall_target": 0.7,
+    "precision_target": 0.35
+  },
+  "versions": {
+    "scikit-learn": "1.6.1",
+    "numpy": "2.1.3"
+  },
+  "threshold_free": {
+    "roc_auc": {
+      "estimate": 0.7021272007848972,
+      "ci_low": 0.6563514409497022,
+      "ci_high": 0.7509061594003559
+    },
+    "pr_auc": {
+      "estimate": 0.301796340243911,
+      "ci_low": 0.23987048052189913,
+      "ci_high": 0.38426937317245413
+    },
+    "brier": {
+      "estimate": 0.12075606288386827,
+      "ci_low": 0.10522483248206228,
+      "ci_high": 0.13650539386305952
+    },
+    "ece": {
+      "estimate": 0.018280429063369907,
+      "ci_low": 0.010299749020135529,
+      "ci_high": 0.045697104072071844
+    },
+    "ece_bins": 5,
+    "calibration_table": [
+      {
+        "bin": 1,
+        "n": 170,
+        "mean_predicted": 0.04258534733189798,
+        "observed_rate": 0.047058823529411764
+      },
+      {
+        "bin": 2,
+        "n": 169,
+        "mean_predicted": 0.07435084256597953,
+        "observed_rate": 0.07692307692307693
+      },
+      {
+        "bin": 3,
+        "n": 170,
+        "mean_predicted": 0.11400081490335677,
+        "observed_rate": 0.13529411764705881
+      },
+      {
+        "bin": 4,
+        "n": 169,
+        "mean_predicted": 0.1764163881437313,
+        "observed_rate": 0.20118343195266272
+      },
+      {
+        "bin": 5,
+        "n": 170,
+        "mean_predicted": 0.3382418436216007,
+        "observed_rate": 0.3
+      }
+    ]
+  },
+  "at_t_screen": {
+    "threshold": 0.14,
+    "confusion_matrix": {
+      "tn": 469,
+      "fp": 250,
+      "fn": 45,
+      "tp": 84
+    },
+    "precision": {
+      "estimate": 0.25149700598802394,
+      "ci_low": 0.20872206420154407,
+      "ci_high": 0.30145035691109673
+    },
+    "recall": {
+      "estimate": 0.6511627906976745,
+      "ci_low": 0.5661693456452348,
+      "ci_high": 0.7338808369050304
+    },
+    "specificity": 0.6522948539638387,
+    "f1": 0.3628509719222462,
+    "share_flagged": 0.3938679245283019
+  },
+  "at_t_high": {
+    "threshold": 0.28,
+    "confusion_matrix": {
+      "tn": 648,
+      "fp": 71,
+      "fn": 94,
+      "tp": 35
+    },
+    "precision": {
+      "estimate": 0.330188679245283,
+      "ci_low": 0.24527839437661858,
+      "ci_high": 0.42529347028613346
+    },
+    "recall": {
+      "estimate": 0.2713178294573643,
+      "ci_low": 0.2,
+      "ci_high": 0.352
+    },
+    "specificity": 0.9012517385257302,
+    "f1": 0.2978723404255319,
+    "share_flagged": 0.125
+  },
+  "bands": {
+    "Low": {
+      "share": 0.6061320754716981,
+      "n": 514,
+      "observed_event_rate": 0.08754863813229571
+    },
+    "Medium": {
+      "share": 0.2688679245283019,
+      "n": 228,
+      "observed_event_rate": 0.2149122807017544
+    },
+    "High": {
+      "share": 0.125,
+      "n": 106,
+      "observed_event_rate": 0.330188679245283
+    }
+  },
+  "oof_vs_test": {
+    "precision_at_t_screen": {
+      "oof": 0.258972554539057,
+      "test": 0.25149700598802394,
+      "test_ci": [
+        0.20872206420154407,
+        0.30145035691109673
+      ],
+      "oof_inside_test_ci": true
+    },
+    "recall_at_t_screen": {
+      "oof": 0.7145631067961165,
+      "test": 0.6511627906976745,
+      "test_ci": [
+        0.5661693456452348,
+        0.7338808369050304
+      ],
+      "oof_inside_test_ci": true
+    },
+    "precision_at_t_high": {
+      "oof": 0.35348837209302325,
+      "test": 0.330188679245283,
+      "test_ci": [
+        0.24527839437661858,
+        0.42529347028613346
+      ],
+      "oof_inside_test_ci": true
+    },
+    "recall_at_t_high": {
+      "oof": 0.29514563106796116,
+      "test": 0.2713178294573643,
+      "test_ci": [
+        0.2,
+        0.352
+      ],
+      "oof_inside_test_ci": true
+    },
+    "pr_auc": {
+      "oof": 0.34454506474794677,
+      "test": 0.301796340243911,
+      "test_ci": [
+        0.23987048052189913,
+        0.38426937317245413
+      ],
+      "oof_inside_test_ci": true
+    },
+    "brier_calibrated": {
+      "oof_cross_fitted": 0.11656371725291492,
+      "test": 0.12075606288386827
+    },
+    "band_event_rates": {
+      "Low": {
+        "oof": 0.0745814307458143,
+        "test": 0.08754863813229571
+      },
+      "Medium": {
+        "oof": 0.21796165489404642,
+        "test": 0.2149122807017544
+      },
+      "High": {
+        "oof": 0.35348837209302325,
+        "test": 0.330188679245283
+      }
+    }
+  },
+  "old_model": {
+    "description": "previous production model (Random Forest trained on SMOTE-balanced data), threshold 0.5",
+    "json_reported_test_metrics": {
+      "accuracy": 0.8007075471698113,
+      "precision": 0.26744186046511625,
+      "recall": 0.17829457364341086,
+      "f1": 0.21395348837209302,
+      "roc_auc": 0.6312007417709783
+    },
+    "roc_auc": {
+      "estimate": 0.6312007417709783,
+      "ci_low": 0.5809566841355032,
+      "ci_high": 0.684834236999276
+    },
+    "pr_auc": {
+      "estimate": 0.2437656229159832,
+      "ci_low": 0.19389817648659122,
+      "ci_high": 0.3235058667815477
+    },
+    "precision_at_0.5": {
+      "estimate": 0.26744186046511625,
+      "ci_low": 0.17947761194029851,
+      "ci_high": 0.3678312159709618
+    },
+    "recall_at_0.5": {
+      "estimate": 0.17829457364341086,
+      "ci_low": 0.11763556985294117,
+      "ci_high": 0.25
+    },
+    "f1_at_0.5": 0.213953488372093,
+    "paired_difference_new_minus_old": {
+      "roc_auc": {
+        "estimate": 0.07092645901391892,
+        "ci_low": 0.0323466899139036,
+        "ci_high": 0.10863824156622988
+      },
+      "pr_auc": {
+        "estimate": 0.058030717327927805,
+        "ci_low": 0.0012422267730516398,
+        "ci_high": 0.11261051265548404
+      }
+    }
+  },
+  "runtime_minutes": 0.4,
+  "reevaluation_count": 0,
+  "figures": "skipped (matplotlib is not installed)"
+}

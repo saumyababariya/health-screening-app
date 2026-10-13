@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-10-13T22:24:00",
+  "model_sha256": {
+    "diabetes_base_pipeline.pkl": "6bdf5db0de46435ca20f4d63ab56bdf508f764cdaa5c6ddcd4c04cdc4761d484",
+    "diabetes_calibrator.pkl": "dae3d57f8e806e0f3a15fa83c7331107e1a565454050eda538e87fc3cbfbd266",
+    "cvd_base_pipeline.pkl": "a19b4f1a0dd5a38d2925571b27cfec634f3511f8de0961b1b253cfbf184d6b08",
+    "cvd_calibrator.pkl": "3aee625758dd08fcb20593dd0d87bb02f5b13888fb7bbee4869aad6acf2d588a"
+  },
+  "frozen_thresholds": {
+    "diabetes": {
+      "t_screen": 0.13,
+      "t_high": 0.21,
+      "recall_target": 0.8,
+      "precision_target": 0.5
+    },
+    "cvd": {
+      "t_screen": 0.14,
+      "t_high": 0.28,
+      "recall_target": 0.7,
+      "precision_target": 0.35
+    }
+  },
+  "reevaluation_count": 0
+}

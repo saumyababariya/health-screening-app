@@ -59,11 +59,13 @@ def _format_plain_language_factor(feature_name: str, raw_val: Any, raw_intake: d
         val = int(raw_intake_value(raw_intake, "age", fallback=raw_val))
         return f"Age ({val} Years)"
     elif "hypertension" in fn or "prevalenthyp" in fn:
+        # Rule-derived from the BP measured at this screening, not a medical-history answer
         is_hyp = raw_intake.get("hypertension") == 1 or raw_intake.get("prevalentHyp") == 1
-        return "High Blood Pressure History" if is_hyp else "Normal Blood Pressure History"
+        return "Blood pressure at screening: high (>= 140/90)" if is_hyp else "Blood pressure at screening: normal"
     elif fn == "diabetes":
+        # Model-estimated from the diabetes screening, not a diagnosis
         is_diab = raw_intake.get("diabetes") == 1
-        return "Diagnosed Diabetes" if is_diab else "No Diabetes History"
+        return "Diabetes screening result: positive (model-estimated)" if is_diab else "Diabetes screening result: negative (model-estimated)"
     elif "heart_disease" in fn:
         is_hd = raw_intake.get("heart_disease") == 1
         return "Self-Reported Heart Disease" if is_hd else "No Heart Disease History"
@@ -94,17 +96,25 @@ def raw_intake_value(raw_intake: dict, primary_key: str, secondary_key: str = No
     return fallback
 
 
-def extract_top_shap_factors(shap_explanations: List[dict], raw_intake: dict, top_k: int = 3) -> List[str]:
-    """Sorts SHAP contributions by absolute magnitude and converts top-k into plain-language strings."""
+def extract_top_shap_factors(shap_explanations: List[dict], raw_intake: dict, top_k: int = 3,
+                             risk_level: str = "Low") -> List[str]:
+    """
+    Converts the top-k SHAP contributions into plain-language strings.
+    Low: largest by absolute value. Medium/High: features that pushed risk UP come first (largest first),
+    then the remaining ones by absolute value to fill up to top_k.
+    """
     if not shap_explanations:
         return []
-    
-    # Sort by absolute SHAP value descending
-    sorted_explanations = sorted(shap_explanations, key=lambda x: abs(x.get("shap_value", 0.0)), reverse=True)
-    
+
+    if risk_level == "Low":
+        key = lambda x: -abs(x.get("shap_value", 0.0))
+    else:
+        key = lambda x: (x.get("shap_value", 0.0) <= 0, -abs(x.get("shap_value", 0.0)))
+    ordered = sorted(shap_explanations, key=key)
+
     factors = []
     seen = set()
-    for item in sorted_explanations:
+    for item in ordered:
         feat = item.get("feature", "")
         formatted = _format_plain_language_factor(feat, item.get("value"), raw_intake)
         if formatted not in seen:
@@ -131,6 +141,11 @@ def predict_health_screening(request: PredictRequest) -> Dict[str, Any]:
         
         # 2. Call existing predictor chain
         raw_result = predictor.predict(raw_clinical_data, generate_shap=True)
+
+        # Intake as seen by the models: supplied values plus the derived inputs (the predictor does not mutate its input)
+        derived = raw_result["derived_inputs"]
+        intake = {**raw_clinical_data, "hypertension": derived["hypertension"],
+                  "prevalentHyp": derived["prevalentHyp"], "diabetes": derived["diabetes_flag_for_cvd"]}
         
         # 3. Map Hypertension Result (Rule-Based)
         hyp_flag = raw_result.get("hypertension_rule_result", 0)
@@ -161,15 +176,9 @@ def predict_health_screening(request: PredictRequest) -> Dict[str, Any]:
         diab_prob_raw = diab_raw.get("model_probability", 0.0)
         diab_prob_pct = round(diab_prob_raw * 100.0, 1)
         
-        if diab_prob_raw >= 0.70 or diab_raw.get("predicted_class") == 1:
-            diab_risk = "High"
-        elif diab_prob_raw >= 0.40:
-            diab_risk = "Medium"
-        else:
-            diab_risk = "Low"
-            
-        diab_factors = extract_top_shap_factors(diab_raw.get("shap_explanations", []), raw_clinical_data, top_k=3)
-        
+        diab_risk = diab_raw["risk_band"]
+        diab_factors = extract_top_shap_factors(diab_raw.get("shap_explanations", []), intake, top_k=3, risk_level=diab_risk)
+
         diabetes_mapped = {
             "diseaseName": "Diabetes Risk",
             "riskLevel": diab_risk,
@@ -183,15 +192,9 @@ def predict_health_screening(request: PredictRequest) -> Dict[str, Any]:
         cvd_prob_raw = cvd_raw.get("model_probability", 0.0)
         cvd_prob_pct = round(cvd_prob_raw * 100.0, 1)
         
-        if cvd_prob_raw >= 0.50 or cvd_raw.get("predicted_class") == 1:
-            cvd_risk = "High"
-        elif cvd_prob_raw >= 0.30:
-            cvd_risk = "Medium"
-        else:
-            cvd_risk = "Low"
-            
-        cvd_factors = extract_top_shap_factors(cvd_raw.get("shap_explanations", []), raw_clinical_data, top_k=3)
-        
+        cvd_risk = cvd_raw["risk_band"]
+        cvd_factors = extract_top_shap_factors(cvd_raw.get("shap_explanations", []), intake, top_k=3, risk_level=cvd_risk)
+
         cvd_mapped = {
             "diseaseName": "Cardiovascular (CVD) Risk",
             "riskLevel": cvd_risk,

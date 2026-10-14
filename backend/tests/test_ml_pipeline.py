@@ -2,8 +2,6 @@
 Test ML Pipeline (Week 5 — Task 4)
 """
 import pytest
-import os
-import joblib
 from app.ml.rules import calculate_hypertension
 from app.ml.predictor import HealthScreeningPredictor
 
@@ -26,8 +24,8 @@ def test_artifacts_load():
     predictor = HealthScreeningPredictor()
     predictor.load_artifacts()
     
-    assert predictor.diabetes_artifact is not None
-    assert predictor.cvd_artifact is not None
+    assert predictor.diabetes_model is not None
+    assert predictor.cvd_model is not None
     assert predictor.diabetes_explainer is not None
     assert predictor.cvd_explainer is not None
 
@@ -67,6 +65,10 @@ def test_full_pipeline_prediction():
     assert "predicted_class" in result["cvd"]
     assert "model_probability" in result["cvd"]
     assert "shap_explanations" in result["cvd"]
+    assert result["diabetes"]["risk_band"] in ("Low", "Medium", "High")
+    assert result["cvd"]["risk_band"] in ("Low", "Medium", "High")
+    assert 0.0 <= result["diabetes"]["model_probability"] <= 1.0
+    assert 0.0 <= result["cvd"]["model_probability"] <= 1.0
     
     # Ensure Aadhaar is not in SHAP output or features
     for contrib in result["diabetes"]["shap_explanations"]:

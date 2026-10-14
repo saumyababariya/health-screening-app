@@ -12,6 +12,7 @@ from app.models import User
 from app.api import api_router
 from app.core import security
 from app.routers.predict import router as predict_router
+from app.routers.screening_predict import router as screening_predict_router
 
 # Create all tables
 Base.metadata.create_all(bind=engine)
@@ -71,6 +72,7 @@ def seed_users():
 # Include routers
 app.include_router(api_router)
 app.include_router(predict_router)
+app.include_router(screening_predict_router, prefix="/api")
 
 
 @app.get("/")

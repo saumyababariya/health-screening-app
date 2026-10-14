@@ -3,6 +3,7 @@ FastAPI Router for Health Screening Predictions (Week 6 — Task 2)
 Exposes POST /predict endpoint wrapping the HealthScreeningPredictor pipeline.
 Strips identity fields, maps probabilities/SHAP to plain language factors, and includes recommendation lookup.
 """
+import math
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException
 from app.schemas.features import PredictRequest, ClinicalIntake
@@ -125,6 +126,72 @@ def extract_top_shap_factors(shap_explanations: List[dict], raw_intake: dict, to
     return factors
 
 
+def probability_label(probability: Optional[float]) -> Optional[str]:
+    """Display label for a 0-100 probability: "<1%", ">99%" or e.g. "23%". None stays None."""
+    if probability is None:
+        return None
+    if probability < 1:
+        return "<1%"
+    if probability > 99:
+        return ">99%"
+    return f"{math.floor(probability + 0.5)}%"
+
+
+def build_result_cards(clinical: dict, raw_result: dict) -> Dict[str, Any]:
+    """
+    Turns a predictor result into the three cards (hypertension / diabetes / cvd) shared by
+    POST /predict and POST /api/screenings/{id}/predict. Does not modify its inputs.
+    """
+    # Intake as seen by the models: supplied values plus the derived inputs (the predictor does not mutate its input)
+    derived = raw_result["derived_inputs"]
+    intake = {**clinical, "hypertension": derived["hypertension"],
+              "prevalentHyp": derived["prevalentHyp"], "diabetes": derived["diabetes_flag_for_cvd"]}
+
+    # Hypertension (rule-based)
+    hyp_flag = raw_result.get("hypertension_rule_result", 0)
+    hyp_risk_level = "High" if hyp_flag == 1 else "Low"
+
+    hyp_factors = []
+    sys_val = clinical.get("sysBP")
+    dia_val = clinical.get("diaBP")
+    if hyp_flag == 1:
+        if sys_val and sys_val >= 140:
+            hyp_factors.append(f"Elevated Systolic BP ({sys_val} mmHg ≥ 140)")
+        if dia_val and dia_val >= 90:
+            hyp_factors.append(f"Elevated Diastolic BP ({dia_val} mmHg ≥ 90)")
+    else:
+        hyp_factors.append(f"Systolic BP ({sys_val} mmHg)")
+        hyp_factors.append(f"Diastolic BP ({dia_val} mmHg)")
+
+    cards = {
+        "hypertension": {
+            "diseaseName": "Hypertension Risk",
+            "riskLevel": hyp_risk_level,
+            "probability": None,  # Rule-based deterministic: None per user confirmation
+            "probabilityLabel": None,
+            "method": "rule",
+            "factors": hyp_factors[:3],
+            "recommendation": RECOMMENDATION_LOOKUP["hypertension"][hyp_risk_level]
+        }
+    }
+
+    # Diabetes and CVD (ML models)
+    for key, disease_name in (("diabetes", "Diabetes Risk"), ("cvd", "Cardiovascular (CVD) Risk")):
+        raw = raw_result.get(key, {})
+        pct = round(raw.get("model_probability", 0.0) * 100.0, 1)
+        risk = raw["risk_band"]
+        cards[key] = {
+            "diseaseName": disease_name,
+            "riskLevel": risk,
+            "probability": pct,
+            "probabilityLabel": probability_label(pct),
+            "method": "model",
+            "factors": extract_top_shap_factors(raw.get("shap_explanations", []), intake, top_k=3, risk_level=risk),
+            "recommendation": RECOMMENDATION_LOOKUP[key][risk]
+        }
+    return {"hypertension": cards["hypertension"], "diabetes": cards["diabetes"], "cvd": cards["cvd"]}
+
+
 @router.post("/predict")
 def predict_health_screening(request: PredictRequest) -> Dict[str, Any]:
     """
@@ -135,79 +202,15 @@ def predict_health_screening(request: PredictRequest) -> Dict[str, Any]:
     """
     try:
         predictor = get_predictor()
-        
+
         # 1. Strip patient identity fields - strictly pass only clinical intake dictionary
         raw_clinical_data = request.to_raw_predictor_dict()
-        
+
         # 2. Call existing predictor chain
         raw_result = predictor.predict(raw_clinical_data, generate_shap=True)
 
-        # Intake as seen by the models: supplied values plus the derived inputs (the predictor does not mutate its input)
-        derived = raw_result["derived_inputs"]
-        intake = {**raw_clinical_data, "hypertension": derived["hypertension"],
-                  "prevalentHyp": derived["prevalentHyp"], "diabetes": derived["diabetes_flag_for_cvd"]}
-        
-        # 3. Map Hypertension Result (Rule-Based)
-        hyp_flag = raw_result.get("hypertension_rule_result", 0)
-        hyp_risk_level = "High" if hyp_flag == 1 else "Low"
-        
-        hyp_factors = []
-        sys_val = raw_clinical_data.get("sysBP")
-        dia_val = raw_clinical_data.get("diaBP")
-        if hyp_flag == 1:
-            if sys_val and sys_val >= 140:
-                hyp_factors.append(f"Elevated Systolic BP ({sys_val} mmHg ≥ 140)")
-            if dia_val and dia_val >= 90:
-                hyp_factors.append(f"Elevated Diastolic BP ({dia_val} mmHg ≥ 90)")
-        else:
-            hyp_factors.append(f"Systolic BP ({sys_val} mmHg)")
-            hyp_factors.append(f"Diastolic BP ({dia_val} mmHg)")
+        # 3. Map to result cards
+        return build_result_cards(raw_clinical_data, raw_result)
 
-        hypertension_mapped = {
-            "diseaseName": "Hypertension Risk",
-            "riskLevel": hyp_risk_level,
-            "probability": None,  # Rule-based deterministic: None per user confirmation
-            "factors": hyp_factors[:3],
-            "recommendation": RECOMMENDATION_LOOKUP["hypertension"][hyp_risk_level]
-        }
-        
-        # 4. Map Diabetes Result (ML Model)
-        diab_raw = raw_result.get("diabetes", {})
-        diab_prob_raw = diab_raw.get("model_probability", 0.0)
-        diab_prob_pct = round(diab_prob_raw * 100.0, 1)
-        
-        diab_risk = diab_raw["risk_band"]
-        diab_factors = extract_top_shap_factors(diab_raw.get("shap_explanations", []), intake, top_k=3, risk_level=diab_risk)
-
-        diabetes_mapped = {
-            "diseaseName": "Diabetes Risk",
-            "riskLevel": diab_risk,
-            "probability": diab_prob_pct,
-            "factors": diab_factors,
-            "recommendation": RECOMMENDATION_LOOKUP["diabetes"][diab_risk]
-        }
-        
-        # 5. Map CVD Result (ML Model)
-        cvd_raw = raw_result.get("cvd", {})
-        cvd_prob_raw = cvd_raw.get("model_probability", 0.0)
-        cvd_prob_pct = round(cvd_prob_raw * 100.0, 1)
-        
-        cvd_risk = cvd_raw["risk_band"]
-        cvd_factors = extract_top_shap_factors(cvd_raw.get("shap_explanations", []), intake, top_k=3, risk_level=cvd_risk)
-
-        cvd_mapped = {
-            "diseaseName": "Cardiovascular (CVD) Risk",
-            "riskLevel": cvd_risk,
-            "probability": cvd_prob_pct,
-            "factors": cvd_factors,
-            "recommendation": RECOMMENDATION_LOOKUP["cvd"][cvd_risk]
-        }
-        
-        return {
-            "hypertension": hypertension_mapped,
-            "diabetes": diabetes_mapped,
-            "cvd": cvd_mapped
-        }
-        
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Prediction error: {str(e)}")

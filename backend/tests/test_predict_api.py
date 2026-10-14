@@ -176,8 +176,12 @@ def test_response_key_snapshot(profile_result):
     _, data = profile_result
     assert set(data) == {"hypertension", "diabetes", "cvd"}
     for k in data:
-        assert set(data[k]) == {"diseaseName", "riskLevel", "probability", "factors", "recommendation"}
+        # probabilityLabel and method are additive (Task 7)
+        assert set(data[k]) == {"diseaseName", "riskLevel", "probability", "probabilityLabel", "method",
+                                "factors", "recommendation"}
     assert data["hypertension"]["probability"] is None
+    assert data["hypertension"]["probabilityLabel"] is None and data["hypertension"]["method"] == "rule"
+    assert data["diabetes"]["method"] == data["cvd"]["method"] == "model"
 
 
 def test_risk_level_matches_probability_and_frozen_thresholds(profile_result):

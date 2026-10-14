@@ -21,7 +21,7 @@ from app.routers import screening_predict
 from app.schemas.prediction import PredictionResponse
 
 CARD_KEYS = {"diseaseName", "riskLevel", "probability", "probabilityLabel", "method", "factors", "recommendation"}
-META_KEYS = {"screeningId", "estimatedFields", "assumptions", "warnings", "modelVersion", "predictedAt"}
+META_KEYS = {"screeningId", "estimatedFields", "assumptions", "warnings", "reportedHistory", "modelVersion", "predictedAt"}
 DISEASES = {"hypertension", "diabetes", "cardiovascular"}
 
 SCREENING = {
@@ -320,3 +320,28 @@ def test_saturated_probabilities_get_labels_on_cards():
     assert cards["diabetes"]["probability"] == 0.0 and cards["diabetes"]["probabilityLabel"] == "<1%"
     assert cards["cvd"]["probability"] == 100.0 and cards["cvd"]["probabilityLabel"] == ">99%"
     assert cards["hypertension"]["probabilityLabel"] is None
+
+
+# ---- reported history (Task 7b) ---------------------------------------------------------------
+
+def test_reported_history_in_meta_and_results_identical(env):
+    plain = predict(env, make_screening(env, prev_diabetes="no", prev_hypertension="no")).json()
+    sid = make_screening(env, prev_diabetes="yes", prev_hypertension="yes")
+    flagged = predict(env, sid).json()
+    assert plain["meta"]["reportedHistory"] == {"diabetes": False, "hypertension": False, "cvd": False,
+                                                "onBpMedication": False}
+    assert flagged["meta"]["reportedHistory"] == {"diabetes": True, "hypertension": True, "cvd": False,
+                                                  "onBpMedication": False}
+    assert {"reported_prior_diabetes", "reported_prior_hypertension"} <= set(flagged["meta"]["warnings"])
+    assert not any(w.startswith("reported_") for w in plain["meta"]["warnings"])
+    for k in ("hypertension", "diabetes", "cvd"):  # cards identical: same bands, probabilities, factors
+        assert plain[k] == flagged[k]
+    key = lambda rs: [r[1:6] for r in rs]  # everything but id, timestamp
+    assert key(rows(env, sid))[0:3] == key(rows(env, plain["meta"]["screeningId"]))[0:3]
+
+
+def test_bp_medication_and_cvd_history_flags(env):
+    sid = make_screening(env, on_bp_medication="yes", prev_cvd="yes")
+    meta = predict(env, sid).json()["meta"]
+    assert meta["reportedHistory"] == {"diabetes": False, "hypertension": False, "cvd": True, "onBpMedication": True}
+    assert {"reported_prior_cvd", "on_bp_medication"} <= set(meta["warnings"])

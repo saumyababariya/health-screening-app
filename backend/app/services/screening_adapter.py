@@ -62,6 +62,9 @@ class AdapterReport:
     estimated_fields: list = field(default_factory=list)  # [{"field", "value", "reason"}]
     assumptions: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
+    # Patient-reported history. Display only: it never changes the model inputs, probabilities or bands.
+    reported_history: dict = field(default_factory=lambda: {
+        "diabetes": False, "hypertension": False, "cvd": False, "onBpMedication": False})
 
 
 def _get(obj, name):
@@ -138,11 +141,12 @@ def screening_to_intake(screening):
         elif "bmi" not in invalid:
             missing.append("bmi")
 
-    def yes_no(name):
+    def yes_no(name, assume=True):
         v = _get(screening, name)
         t = _text("yes" if v is True else "no" if v is False else v)
         if t is None:
-            report.assumptions.append(f"{name} missing: assumed 'no' (0)")
+            if assume:
+                report.assumptions.append(f"{name} missing: assumed 'no' (0)")
             return 0
         if t not in ("yes", "no"):
             invalid[name] = f"{name} must be 'yes' or 'no'"
@@ -151,6 +155,9 @@ def screening_to_intake(screening):
 
     bp_meds = yes_no("on_bp_medication")
     heart_disease = yes_no("prev_cvd")
+    # reported history: null means "not reported", no assumption entry
+    prev_diabetes = yes_no("prev_diabetes", assume=False)
+    prev_hypertension = yes_no("prev_hypertension", assume=False)
 
     # optional attributes (not on the screening form yet)
     hr = num("heart_rate")
@@ -194,4 +201,10 @@ def screening_to_intake(screening):
         if not lo <= age <= hi:
             report.warnings.append(
                 f"age_outside_training_range: {model} model was trained on ages {lo}-{hi}, got {age:g}")
+    report.reported_history = {"diabetes": prev_diabetes == 1, "hypertension": prev_hypertension == 1,
+                               "cvd": heart_disease == 1, "onBpMedication": bp_meds == 1}
+    for flag, code in (("diabetes", "reported_prior_diabetes"), ("hypertension", "reported_prior_hypertension"),
+                       ("cvd", "reported_prior_cvd"), ("onBpMedication", "on_bp_medication")):
+        if report.reported_history[flag]:
+            report.warnings.append(code)
     return intake, report

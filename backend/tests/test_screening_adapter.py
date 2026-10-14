@@ -255,3 +255,53 @@ def test_parity_with_task6_demo_scenarios():
             assert round(got[key]["model_probability"] * 100, 1) == sc[key]["probability_pct"]
         assert got["derived_inputs"] == want["derived_inputs"]
         assert got["derived_inputs"]["diabetes_flag_for_cvd"] == sc["derived_diabetes_flag_for_cvd"]
+
+
+# ---- reported history (Task 7b) ---------------------------------------------------------------
+
+HISTORY = [("prev_diabetes", "diabetes", "reported_prior_diabetes"),
+           ("prev_hypertension", "hypertension", "reported_prior_hypertension"),
+           ("prev_cvd", "cvd", "reported_prior_cvd"),
+           ("on_bp_medication", "onBpMedication", "on_bp_medication")]
+
+
+@pytest.mark.parametrize("src,key,code", HISTORY)
+@pytest.mark.parametrize("raw,on", [("yes", True), (" YES ", True), (True, True), ("no", False), ("No", False),
+                                    (False, False), (None, False)])
+def test_reported_history_flags(src, key, code, raw, on):
+    _, rep = screening_to_intake(scr(**{src: raw}))
+    expected = {"diabetes": False, "hypertension": False, "cvd": False, "onBpMedication": False}
+    expected[key] = on
+    assert rep.reported_history == expected
+    assert (code in rep.warnings) == on
+
+
+@pytest.mark.parametrize("src", ["prev_diabetes", "prev_hypertension"])
+def test_null_history_has_no_assumption_entry(src):
+    _, rep = screening_to_intake(scr(**{src: None}))
+    assert not any(src in a for a in rep.assumptions)
+
+
+@pytest.mark.parametrize("src", [h[0] for h in HISTORY])
+def test_invalid_history_text(src):
+    with pytest.raises(InvalidValuesError) as e:
+        screening_to_intake(scr(**{src: "maybe"}))
+    assert src in e.value.fields
+
+
+def test_history_never_changes_model_inputs():
+    plain, _ = screening_to_intake(scr(prev_diabetes="no", prev_hypertension="no", prev_cvd="no", on_bp_medication="no"))
+    flagged, rep = screening_to_intake(scr(prev_diabetes="yes", prev_hypertension="yes", prev_cvd="yes",
+                                           on_bp_medication="yes"))
+    assert {k: v for k, v in plain.items() if k not in ("BPMeds", "heart_disease")} == \
+           {k: v for k, v in flagged.items() if k not in ("BPMeds", "heart_disease")}
+    assert flagged["BPMeds"] == 1 and flagged["heart_disease"] == 1  # unchanged Task 7 behaviour
+    assert set(rep.warnings) == {h[2] for h in HISTORY}
+
+
+def test_prev_diabetes_and_hypertension_do_not_reach_predictions():
+    predictor = HealthScreeningPredictor()
+    a, _ = screening_to_intake(scr(prev_diabetes="no", prev_hypertension="no"))
+    b, _ = screening_to_intake(scr(prev_diabetes="yes", prev_hypertension="yes"))
+    assert a == b
+    assert predictor.predict(a, generate_shap=True) == predictor.predict(b, generate_shap=True)

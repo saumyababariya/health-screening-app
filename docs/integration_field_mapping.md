@@ -68,6 +68,23 @@ Three rows per screening, replaced as a unit on every call. One row per `disease
 **null for hypertension**; `contributing_factors` is the card's factors joined with `", "`; `model_version` is the
 model version (`2.0.0`), or `rule` for hypertension.
 
+## 4b. Reported history
+
+A patient can report a prior diagnosis and still get a "Low" card. The adapter therefore reports what the patient said;
+**predictions, bands and probabilities are not affected** (the same clinical values give identical cards with or without the
+flags). `prev_diabetes` and `prev_hypertension` are display-only; `prev_cvd` and `on_bp_medication` also feed the model as
+before (`heart_disease`, `BPMeds`). A null value means "not reported".
+
+| Screening field = yes | `meta.warnings` code | `meta.reportedHistory` key |
+|---|---|---|
+| `prev_diabetes` | `reported_prior_diabetes` | `diabetes` |
+| `prev_hypertension` | `reported_prior_hypertension` | `hypertension` |
+| `prev_cvd` | `reported_prior_cvd` | `cvd` |
+| `on_bp_medication` | `on_bp_medication` | `onBpMedication` |
+
+Request for the frontend owner: show a banner when any `reported_prior_*` warning is present, for example "Patient reports a
+prior diagnosis. This screening result is not a diagnosis. Refer for clinical management."
+
 ## 5. Requests for the frontend/backend owner
 
 1. Add **`heart_rate`** (bpm, number) and **`cigarettes_per_day`** (number, shown only when smoking is "current") to the

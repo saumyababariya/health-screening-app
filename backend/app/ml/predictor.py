@@ -6,6 +6,9 @@ scikit-learn version.
 """
 import os
 
+import numpy as np
+import xgboost as xgb
+
 from .portable_models import (
     DEFAULT_DIR,
     PortableCVDModel,
@@ -94,3 +97,28 @@ class HealthScreeningPredictor:
             result["diabetes"]["shap_explanations"] = dm.explain(diab_feats)
             result["cvd"]["shap_explanations"] = cm.explain(cvd_feats)
         return result
+
+    def explain_detail(self, raw_data: dict):
+        """
+        Read-only companion to predict(generate_shap=True) for the explanation endpoint.
+        Returns the same result plus, per model, the raw margin (log-odds) and the SHAP base value, so that
+        base_value + sum(shap_value) == raw_score. Diabetes: XGBoost margin / TreeExplainer expected value.
+        CVD: intercept + coef x scaled value; base = intercept (zero background, exact linear SHAP).
+        "intake" is the input as the models saw it (supplied values plus the derived inputs).
+        """
+        result = self.predict(raw_data, generate_shap=True)
+        derived = result["derived_inputs"]
+        intake = {**raw_data, "hypertension": derived["hypertension"], "prevalentHyp": derived["prevalentHyp"],
+                  "diabetes": derived["diabetes_flag_for_cvd"]}
+        dm, cm = self.diabetes_model, self.cvd_model
+
+        diab_scaled = dm.scale(encode_diabetes_input(intake, self.artifacts_dir)).reshape(1, -1).astype(np.float32)
+        diab_margin = float(dm.booster.predict(xgb.DMatrix(diab_scaled), output_margin=True)[0])
+        cvd_margin = float(cm.scale({n: float(intake[n]) for n in cm.feature_names}) @ cm._coef + cm._intercept)
+        return {
+            "result": result,
+            "intake": intake,
+            "diabetes": {"raw_score": diab_margin,
+                         "base_value": float(np.ravel(dm._explainer.expected_value)[0])},
+            "cvd": {"raw_score": cvd_margin, "base_value": float(cm._intercept)},
+        }

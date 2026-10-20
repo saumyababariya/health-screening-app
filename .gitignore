@@ -21,3 +21,6 @@ backend/*.sqlite3
 # OS
 .DS_Store
 Thumbs.db
+
+# Local SQLite databases
+*.db

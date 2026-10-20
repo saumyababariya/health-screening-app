@@ -1,120 +1,199 @@
-from fastapi.testclient import TestClient
-from app.main import app, seed_users
+"""
+test_auth.py — JWT Authentication and RBAC Tests
+=================================================
+Tests login, token validation, role-based access control, tampered tokens,
+and inactive user handling.
 
-def test_auth():
-    print("Testing Auth & RBAC...")
-    seed_users()
-    with TestClient(app) as client:
-        # 1. Login as ASHA
-        r = client.post("/api/auth/login", json={"username": "asha001", "password": "asha123"})
-        assert r.status_code == 200, f"Failed ASHA login, {r.text}"
-        asha_token = r.json()["access_token"]
-        assert r.json()["user"]["role"] == "ASHA"
-        print("TEST 1: Login ASHA - Passed")
-        
-        # 2. Login as Supervisor
-        r = client.post("/api/auth/login", json={"username": "supervisor001", "password": "supervisor123"})
+Runs against the shared in-memory test database (see conftest.py) so the
+development ``health_screening.db`` is never touched.  The two demo users
+(asha001 / supervisor001) are seeded automatically by the ``_seed_users``
+fixture before this module runs.
+"""
+
+import pytest
+from app.db.database import SessionLocal as _ProdSessionLocal
+from app.models import User
+
+
+# ---------------------------------------------------------------------------
+# 1–3: Login scenarios
+# ---------------------------------------------------------------------------
+
+class TestLogin:
+    def test_asha_login_succeeds(self, client):
+        """Valid ASHA credentials must return 200 with a token and correct role."""
+        r = client.post(
+            "/api/auth/login",
+            json={"username": "asha001", "password": "asha123"},
+        )
+        assert r.status_code == 200, f"ASHA login failed: {r.text}"
+        body = r.json()
+        assert "access_token" in body
+        assert body["token_type"] == "bearer"
+        assert body["user"]["role"] == "ASHA"
+
+    def test_supervisor_login_succeeds(self, client):
+        """Valid Supervisor credentials must return 200 with a token and correct role."""
+        r = client.post(
+            "/api/auth/login",
+            json={"username": "supervisor001", "password": "supervisor123"},
+        )
         assert r.status_code == 200
-        sup_token = r.json()["access_token"]
-        assert r.json()["user"]["role"] == "SUPERVISOR"
-        print("TEST 2: Login Supervisor - Passed")
-        
-        # 3. Invalid password
-        r = client.post("/api/auth/login", json={"username": "asha001", "password": "wrongpassword"})
+        body = r.json()
+        assert "access_token" in body
+        assert body["user"]["role"] == "SUPERVISOR"
+
+    def test_wrong_password_returns_401(self, client):
+        """Wrong password must return 401."""
+        r = client.post(
+            "/api/auth/login",
+            json={"username": "asha001", "password": "wrongpassword"},
+        )
         assert r.status_code == 401
-        print("TEST 3: Invalid password - Passed")
-        
-        # 4. Missing token patient endpoint
-        r = client.post("/api/patients", json={"name": "No Auth User", "age": 30, "gender": "male"})
-        assert r.status_code == 403 or r.status_code == 401 
-        print("TEST 4: Missing token on patient endpoint - Passed")
-        
-        # helper for auth headers
-        asha_headers = {"Authorization": f"Bearer {asha_token}"}
-        sup_headers = {"Authorization": f"Bearer {sup_token}"}
-        
-        # Create patient as ASHA
-        r = client.post("/api/patients", json={"name": "Auth User", "age": 30, "gender": "male"}, headers=asha_headers)
-        assert r.status_code == 201
-        pid = r.json()["patient_id"]
-        
-        # 5. ASHA token -> POST /api/screenings
-        s_data = {
-            "patient_id": pid,
-            "age": 45,
-            "gender": "female",
-            "smoking_history": "no_info",
-            "alcohol_use": "never",
-            "physical_activity": "moderate",
-            "waist_circumference": 85.0,
-            "systolic_bp": 120.0,
-            "diastolic_bp": 80.0,
-            "blood_glucose": 90.0,
-            "height": 160.0,
-            "weight": 65.0,
-            "bmi": 25.4,
-            "family_history_diabetes": "no",
-            "family_history_hypertension": "no",
-            "family_history_heart_disease": "no",
-            "prev_diabetes": "no",
-            "prev_hypertension": "no",
-            "prev_cvd": "no",
-            "on_bp_medication": "yes"
-        }
-        r = client.post("/api/screenings", json=s_data, headers=asha_headers)
+
+    def test_nonexistent_user_returns_401(self, client):
+        """Login for a user that doesn't exist must return 401."""
+        r = client.post(
+            "/api/auth/login",
+            json={"username": "nobody", "password": "whatever"},
+        )
+        assert r.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# 4: No-token access
+# ---------------------------------------------------------------------------
+
+class TestNoToken:
+    def test_missing_token_on_patient_endpoint(self, client):
+        """POST /api/patients without Authorization header must return 401 or 403."""
+        r = client.post(
+            "/api/patients",
+            json={"name": "No Auth User", "age": 30, "gender": "male"},
+        )
+        assert r.status_code in (401, 403)
+
+
+# ---------------------------------------------------------------------------
+# 5–6: ASHA role — screening permissions
+# ---------------------------------------------------------------------------
+
+class TestASHAScreeningPermissions:
+    def test_asha_can_create_screening(self, client, asha_headers, screening_body):
+        """POST /api/screenings with ASHA token must succeed and stamp asha_user_id."""
+        # Create a patient first
+        p_r = client.post(
+            "/api/patients",
+            json={"name": "RBAC Screen Patient", "age": 30, "gender": "male"},
+            headers=asha_headers,
+        )
+        assert p_r.status_code == 201
+        pid = p_r.json()["patient_id"]
+
+        payload = {**screening_body, "patient_id": pid}
+        r = client.post("/api/screenings", json=payload, headers=asha_headers)
         assert r.status_code == 201
         assert r.json()["asha_user_id"] == "ASHA001"
-        sid = r.json()["screening_id"]
-        print("TEST 5: POST Screening via ASHA - Passed")
-        
-        # 6. Supervisor token -> POST /api/screenings
-        r = client.post("/api/screenings", json=s_data, headers=sup_headers)
+
+    def test_supervisor_cannot_create_screening(
+        self, client, asha_headers, sup_headers, screening_body
+    ):
+        """POST /api/screenings with SUPERVISOR token must return 403."""
+        p_r = client.post(
+            "/api/patients",
+            json={"name": "Sup Screening Denied Patient", "age": 30, "gender": "female"},
+            headers=asha_headers,
+        )
+        assert p_r.status_code == 201
+        pid = p_r.json()["patient_id"]
+
+        payload = {**screening_body, "patient_id": pid}
+        r = client.post("/api/screenings", json=payload, headers=sup_headers)
         assert r.status_code == 403
-        print("TEST 6: POST Screening via Supervisor Denied - Passed")
-        
-        # 7. Supervisor token -> GET /api/dashboard/overview
+
+
+# ---------------------------------------------------------------------------
+# 7–8: Dashboard role guard
+# ---------------------------------------------------------------------------
+
+class TestDashboardRBAC:
+    def test_supervisor_can_view_dashboard(self, client, sup_headers):
+        """GET /api/dashboard/overview with SUPERVISOR token must return 200."""
         r = client.get("/api/dashboard/overview", headers=sup_headers)
         assert r.status_code == 200
-        print("TEST 7: GET dashboard via Supervisor - Passed")
-        
-        # 8. ASHA token -> GET /api/dashboard/overview
+
+    def test_asha_cannot_view_dashboard(self, client, asha_headers):
+        """GET /api/dashboard/overview with ASHA token must return 403."""
         r = client.get("/api/dashboard/overview", headers=asha_headers)
         assert r.status_code == 403
-        print("TEST 8: GET dashboard via ASHA Denied - Passed")
-        
-        # 9. ASHA token -> patient retrieval
-        r = client.get(f"/api/patients/{pid}", headers=asha_headers)
-        assert r.status_code == 200
-        print("TEST 9: ASHA reads patient - Passed")
-        
-        # 10. SUP token -> patient retrieval
-        r = client.get(f"/api/patients/{pid}", headers=sup_headers)
-        assert r.status_code == 200
-        print("TEST 10: Supervisor reads patient - Passed")
-        
-        # 11. Tamper JWT
-        r = client.get(f"/api/patients/{pid}", headers={"Authorization": f"Bearer {asha_token}xyz"})
-        assert r.status_code == 401
-        print("TEST 11: Tampered JWT - Passed")
-        
-        # 12. Inactive user test (Mock it by inactivating ASHA momentarily and restoring)
-        from app.db.database import SessionLocal
-        from app.models import User
-        db = SessionLocal()
-        asha = db.query(User).filter(User.username == "asha001").first()
-        asha.is_active = False
-        db.commit()
-        
-        r = client.get(f"/api/patients/{pid}", headers=asha_headers)
-        assert r.status_code == 403
-        print("TEST 12: Inactive user - Passed")
-        
-        # Restore
-        asha.is_active = True
-        db.commit()
-        db.close()
-        
-        print("TEST 13 & 14: Validation confirmed manually in code design.")
 
-if __name__ == "__main__":
-    test_auth()
+
+# ---------------------------------------------------------------------------
+# 9–10: Read access — both roles can read patients
+# ---------------------------------------------------------------------------
+
+class TestPatientReadAccess:
+    @pytest.fixture(autouse=True)
+    def shared_patient(self, client, asha_headers):
+        """Create one patient that both read-access tests below can use."""
+        r = client.post(
+            "/api/patients",
+            json={"name": "Read Access Patient", "age": 25, "gender": "male"},
+            headers=asha_headers,
+        )
+        assert r.status_code == 201
+        self.pid = r.json()["patient_id"]
+
+    def test_asha_can_read_patient(self, client, asha_headers):
+        r = client.get(f"/api/patients/{self.pid}", headers=asha_headers)
+        assert r.status_code == 200
+
+    def test_supervisor_can_read_patient(self, client, sup_headers):
+        r = client.get(f"/api/patients/{self.pid}", headers=sup_headers)
+        assert r.status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# 11: Tampered JWT
+# ---------------------------------------------------------------------------
+
+class TestTokenIntegrity:
+    def test_tampered_jwt_returns_401(self, client, asha_headers, asha_token):
+        """A JWT with extra characters appended must be rejected with 401."""
+        bad_headers = {"Authorization": f"Bearer {asha_token}xyz"}
+        r = client.get("/api/patients/P-0000", headers=bad_headers)
+        assert r.status_code == 401
+
+    def test_malformed_bearer_returns_401(self, client):
+        """A completely fake token must be rejected with 401."""
+        r = client.get(
+            "/api/patients/P-0000",
+            headers={"Authorization": "Bearer not.a.real.token"},
+        )
+        assert r.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# 12: Inactive user
+# ---------------------------------------------------------------------------
+
+class TestInactiveUser:
+    def test_inactive_user_is_rejected(self, client, asha_headers, TestingSessionLocal):
+        """
+        An authenticated request from a deactivated user must return 403.
+        The user is reactivated after the test so subsequent tests are not affected.
+        """
+        db = TestingSessionLocal()
+        try:
+            asha = db.query(User).filter(User.username == "asha001").first()
+            asha.is_active = False
+            db.commit()
+
+            r = client.get("/api/patients/P-0000", headers=asha_headers)
+            assert r.status_code == 403
+
+        finally:
+            # Always restore so other tests can still use asha_headers
+            asha.is_active = True
+            db.commit()
+            db.close()

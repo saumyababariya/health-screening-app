@@ -1,0 +1,2328 @@
+{
+  "dataset": "diabetes",
+  "frozen_thresholds": {
+    "t_screen": 0.13,
+    "t_high": 0.21
+  },
+  "settings": {
+    "random_state": 42,
+    "oof_folds": 5,
+    "bootstrap_resamples": 1000,
+    "noise_draws": 20,
+    "min_group_for_judgement": 30,
+    "noise_clip_ranges": {
+      "bmi": [
+        10.0,
+        75.0
+      ],
+      "BMI": [
+        10.0,
+        75.0
+      ],
+      "blood_glucose_level": [
+        40.0,
+        600.0
+      ],
+      "glucose": [
+        40.0,
+        600.0
+      ],
+      "sysBP": [
+        50.0,
+        260.0
+      ],
+      "diaBP": [
+        30.0,
+        180.0
+      ],
+      "heartRate": [
+        30.0,
+        240.0
+      ]
+    }
+  },
+  "versions": {
+    "scikit-learn": "1.6.1",
+    "numpy": "2.1.3",
+    "pandas": "2.2.3"
+  },
+  "oof_analysis": {
+    "uses_test_data": false,
+    "sanity_check": {
+      "oof_pr_auc_raw": {
+        "this_run": 0.7098682925713182,
+        "tuning_json": 0.7098682925713182,
+        "abs_diff": 0.0
+      },
+      "recall_at_t_screen": {
+        "this_run": 0.8117384843982169,
+        "tuning_json": 0.8117384843982169,
+        "abs_diff": 0.0
+      },
+      "tolerance": 0.02,
+      "passed": true
+    },
+    "error_analysis": {
+      "at_t_screen": {
+        "threshold": 0.13,
+        "tp": 5463,
+        "fp": 9099,
+        "fn": 1267,
+        "tn": 50378,
+        "false_negative_rate": 0.18826151560178306,
+        "false_positive_rate": 0.1529835062292987
+      },
+      "at_t_high": {
+        "threshold": 0.21,
+        "tp": 4435,
+        "fp": 3902,
+        "fn": 2295,
+        "tn": 55575,
+        "false_negative_rate": 0.3410104011887073,
+        "false_positive_rate": 0.06560519192292819
+      },
+      "fn_vs_tp_at_t_screen": {
+        "n_a": 1267,
+        "n_b": 5463,
+        "features": {
+          "age": {
+            "mean_a": 51.837411207576956,
+            "median_a": 51.0,
+            "mean_b": 63.5861248398316,
+            "median_b": 65.0,
+            "smd": -0.8487270576179549
+          },
+          "hypertension": {
+            "mean_a": 0.042620363062352014,
+            "median_a": 0.0,
+            "mean_b": 0.29965220574775764,
+            "median_b": 0.0,
+            "smd": -0.7259290950002173
+          },
+          "heart_disease": {
+            "mean_a": 0.01578531965272297,
+            "median_a": 0.0,
+            "mean_b": 0.17902251510159253,
+            "median_b": 0.0,
+            "smd": -0.5725880346791276
+          },
+          "bmi": {
+            "mean_a": 28.102312549329127,
+            "median_a": 27.32,
+            "mean_b": 33.03852095917994,
+            "median_b": 31.32,
+            "smd": -0.7504588462658243
+          },
+          "blood_glucose_level": {
+            "mean_a": 150.65351223362273,
+            "median_a": 145.0,
+            "mean_b": 203.81731649276955,
+            "median_b": 200.0,
+            "smd": -1.1842921641861281
+          },
+          "gender_Female": {
+            "mean_a": 0.5887924230465666,
+            "median_a": 1.0,
+            "mean_b": 0.5079626578802856,
+            "median_b": 1.0,
+            "smd": 0.16292060943166548
+          },
+          "gender_Male": {
+            "mean_a": 0.4112075769534333,
+            "median_a": 0.0,
+            "mean_b": 0.49203734211971445,
+            "median_b": 0.0,
+            "smd": -0.1629206094316657
+          },
+          "gender_Other": {
+            "mean_a": 0.0,
+            "median_a": 0.0,
+            "mean_b": 0.0,
+            "median_b": 0.0,
+            "smd": 0.0
+          },
+          "smoking_history_No Info": {
+            "mean_a": 0.31412786108918705,
+            "median_a": 0.0,
+            "mean_b": 0.1356397583745195,
+            "median_b": 0.0,
+            "smd": 0.4374992186984813
+          },
+          "smoking_history_current": {
+            "mean_a": 0.122336227308603,
+            "median_a": 0.0,
+            "mean_b": 0.10690097016291415,
+            "median_b": 0.0,
+            "smd": 0.048455059940580435
+          },
+          "smoking_history_ever": {
+            "mean_a": 0.049723756906077346,
+            "median_a": 0.0,
+            "mean_b": 0.05729452681676735,
+            "median_b": 0.0,
+            "smd": -0.033637837728049846
+          },
+          "smoking_history_former": {
+            "mean_a": 0.08681925808997633,
+            "median_a": 0.0,
+            "mean_b": 0.2158154859967051,
+            "median_b": 0.0,
+            "smd": -0.365871709357036
+          },
+          "smoking_history_never": {
+            "mean_a": 0.3370165745856354,
+            "median_a": 0.0,
+            "mean_b": 0.4043565806333516,
+            "median_b": 0.0,
+            "smd": -0.13973040899983516
+          },
+          "smoking_history_not current": {
+            "mean_a": 0.08997632202052092,
+            "median_a": 0.0,
+            "mean_b": 0.07999267801574227,
+            "median_b": 0.0,
+            "smd": 0.03579855282079708
+          }
+        },
+        "top5": [
+          {
+            "feature": "blood_glucose_level",
+            "mean_a": 150.65351223362273,
+            "median_a": 145.0,
+            "mean_b": 203.81731649276955,
+            "median_b": 200.0,
+            "smd": -1.1842921641861281
+          },
+          {
+            "feature": "age",
+            "mean_a": 51.837411207576956,
+            "median_a": 51.0,
+            "mean_b": 63.5861248398316,
+            "median_b": 65.0,
+            "smd": -0.8487270576179549
+          },
+          {
+            "feature": "bmi",
+            "mean_a": 28.102312549329127,
+            "median_a": 27.32,
+            "mean_b": 33.03852095917994,
+            "median_b": 31.32,
+            "smd": -0.7504588462658243
+          },
+          {
+            "feature": "hypertension",
+            "mean_a": 0.042620363062352014,
+            "median_a": 0.0,
+            "mean_b": 0.29965220574775764,
+            "median_b": 0.0,
+            "smd": -0.7259290950002173
+          },
+          {
+            "feature": "heart_disease",
+            "mean_a": 0.01578531965272297,
+            "median_a": 0.0,
+            "mean_b": 0.17902251510159253,
+            "median_b": 0.0,
+            "smd": -0.5725880346791276
+          }
+        ]
+      },
+      "fp_vs_tn_at_t_screen": {
+        "n_a": 9099,
+        "n_b": 50378,
+        "features": {
+          "age": {
+            "mean_a": 64.17375535773162,
+            "median_a": 65.0,
+            "mean_b": 44.426952241057606,
+            "median_b": 43.0,
+            "smd": 1.3448647727095546
+          },
+          "hypertension": {
+            "mean_a": 0.25859984613693815,
+            "median_a": 0.0,
+            "mean_b": 0.03835007344475763,
+            "median_b": 0.0,
+            "smd": 0.6514282632825791
+          },
+          "heart_disease": {
+            "mean_a": 0.12913506978788877,
+            "median_a": 0.0,
+            "mean_b": 0.019294136329350113,
+            "median_b": 0.0,
+            "smd": 0.42854038502517083
+          },
+          "bmi": {
+            "mean_a": 31.91404769754918,
+            "median_a": 30.09,
+            "mean_b": 27.56934475366231,
+            "median_b": 27.32,
+            "smd": 0.7106115487900995
+          },
+          "blood_glucose_level": {
+            "mean_a": 151.68161336410594,
+            "median_a": 145.0,
+            "mean_b": 129.4630592719044,
+            "median_b": 140.0,
+            "smd": 0.7652702256648257
+          },
+          "gender_Female": {
+            "mean_a": 0.506209473568524,
+            "median_a": 1.0,
+            "mean_b": 0.6336496089562904,
+            "median_b": 1.0,
+            "smd": -0.2595604721741567
+          },
+          "gender_Male": {
+            "mean_a": 0.493790526431476,
+            "median_a": 0.0,
+            "mean_b": 0.36609234189527173,
+            "median_b": 0.0,
+            "smd": 0.2601046722454238
+          },
+          "gender_Other": {
+            "mean_a": 0.0,
+            "median_a": 0.0,
+            "mean_b": 0.00025804914843781016,
+            "median_b": 0.0,
+            "smd": -0.02272050313737593
+          },
+          "smoking_history_No Info": {
+            "mean_a": 0.12265084075173097,
+            "median_a": 0.0,
+            "mean_b": 0.3151574099805471,
+            "median_b": 0.0,
+            "smd": -0.47868775107137895
+          },
+          "smoking_history_current": {
+            "mean_a": 0.10902296955709419,
+            "median_a": 0.0,
+            "mean_b": 0.1117352812735718,
+            "median_b": 0.0,
+            "smd": -0.0086553319180952
+          },
+          "smoking_history_ever": {
+            "mean_a": 0.06077590944059787,
+            "median_a": 0.0,
+            "mean_b": 0.04476160228671246,
+            "median_b": 0.0,
+            "smd": 0.0716728939344427
+          },
+          "smoking_history_former": {
+            "mean_a": 0.20760523134410375,
+            "median_a": 0.0,
+            "mean_b": 0.08610901584024773,
+            "median_b": 0.0,
+            "smd": 0.3484005434549696
+          },
+          "smoking_history_never": {
+            "mean_a": 0.4189471370480273,
+            "median_a": 0.0,
+            "mean_b": 0.37373456667592997,
+            "median_b": 0.0,
+            "smd": 0.09252922477664577
+          },
+          "smoking_history_not current": {
+            "mean_a": 0.08099791185844599,
+            "median_a": 0.0,
+            "mean_b": 0.06850212394299099,
+            "median_b": 0.0,
+            "smd": 0.04752654101145267
+          }
+        },
+        "top5": [
+          {
+            "feature": "age",
+            "mean_a": 64.17375535773162,
+            "median_a": 65.0,
+            "mean_b": 44.426952241057606,
+            "median_b": 43.0,
+            "smd": 1.3448647727095546
+          },
+          {
+            "feature": "blood_glucose_level",
+            "mean_a": 151.68161336410594,
+            "median_a": 145.0,
+            "mean_b": 129.4630592719044,
+            "median_b": 140.0,
+            "smd": 0.7652702256648257
+          },
+          {
+            "feature": "bmi",
+            "mean_a": 31.91404769754918,
+            "median_a": 30.09,
+            "mean_b": 27.56934475366231,
+            "median_b": 27.32,
+            "smd": 0.7106115487900995
+          },
+          {
+            "feature": "hypertension",
+            "mean_a": 0.25859984613693815,
+            "median_a": 0.0,
+            "mean_b": 0.03835007344475763,
+            "median_b": 0.0,
+            "smd": 0.6514282632825791
+          },
+          {
+            "feature": "smoking_history_No Info",
+            "mean_a": 0.12265084075173097,
+            "median_a": 0.0,
+            "mean_b": 0.3151574099805471,
+            "median_b": 0.0,
+            "smd": -0.47868775107137895
+          }
+        ]
+      },
+      "fn_vs_tp_at_t_high": {
+        "n_a": 2295,
+        "n_b": 4435,
+        "features": {
+          "age": {
+            "mean_a": 56.983442265795205,
+            "median_a": 57.0,
+            "mean_b": 63.646448703494926,
+            "median_b": 65.0,
+            "smd": -0.48265634821869907
+          },
+          "hypertension": {
+            "mean_a": 0.10501089324618737,
+            "median_a": 0.0,
+            "mean_b": 0.3269447576099211,
+            "median_b": 0.0,
+            "smd": -0.5599981230710015
+          },
+          "heart_disease": {
+            "mean_a": 0.03529411764705882,
+            "median_a": 0.0,
+            "mean_b": 0.20676437429537767,
+            "median_b": 0.0,
+            "smd": -0.5448126109853125
+          },
+          "bmi": {
+            "mean_a": 29.09325925925926,
+            "median_a": 27.32,
+            "mean_b": 33.6699075535513,
+            "median_b": 32.14,
+            "smd": -0.6686962832038564
+          },
+          "blood_glucose_level": {
+            "mean_a": 151.75773420479302,
+            "median_a": 155.0,
+            "mean_b": 215.56888387824125,
+            "median_b": 220.0,
+            "smd": -1.420097699451691
+          },
+          "gender_Female": {
+            "mean_a": 0.5564270152505446,
+            "median_a": 1.0,
+            "mean_b": 0.5059751972942503,
+            "median_b": 1.0,
+            "smd": 0.10121339218359746
+          },
+          "gender_Male": {
+            "mean_a": 0.44357298474945533,
+            "median_a": 0.0,
+            "mean_b": 0.4940248027057497,
+            "median_b": 0.0,
+            "smd": -0.10121339218359768
+          },
+          "gender_Other": {
+            "mean_a": 0.0,
+            "median_a": 0.0,
+            "mean_b": 0.0,
+            "median_b": 0.0,
+            "smd": 0.0
+          },
+          "smoking_history_No Info": {
+            "mean_a": 0.23616557734204793,
+            "median_a": 0.0,
+            "mean_b": 0.13461104847801578,
+            "median_b": 0.0,
+            "smd": 0.26353931517769147
+          },
+          "smoking_history_current": {
+            "mean_a": 0.11938997821350762,
+            "median_a": 0.0,
+            "mean_b": 0.10484780157835401,
+            "median_b": 0.0,
+            "smd": 0.04609511137054229
+          },
+          "smoking_history_ever": {
+            "mean_a": 0.05315904139433551,
+            "median_a": 0.0,
+            "mean_b": 0.057271702367531006,
+            "median_b": 0.0,
+            "smd": -0.01800416973831221
+          },
+          "smoking_history_former": {
+            "mean_a": 0.134640522875817,
+            "median_a": 0.0,
+            "mean_b": 0.2209695603156708,
+            "median_b": 0.0,
+            "smd": -0.2272036753326127
+          },
+          "smoking_history_never": {
+            "mean_a": 0.37516339869281046,
+            "median_a": 0.0,
+            "mean_b": 0.40022547914317924,
+            "median_b": 0.0,
+            "smd": -0.05144703907128685
+          },
+          "smoking_history_not current": {
+            "mean_a": 0.08148148148148149,
+            "median_a": 0.0,
+            "mean_b": 0.08207440811724916,
+            "median_b": 0.0,
+            "smd": -0.002163403509331802
+          }
+        },
+        "top5": [
+          {
+            "feature": "blood_glucose_level",
+            "mean_a": 151.75773420479302,
+            "median_a": 155.0,
+            "mean_b": 215.56888387824125,
+            "median_b": 220.0,
+            "smd": -1.420097699451691
+          },
+          {
+            "feature": "bmi",
+            "mean_a": 29.09325925925926,
+            "median_a": 27.32,
+            "mean_b": 33.6699075535513,
+            "median_b": 32.14,
+            "smd": -0.6686962832038564
+          },
+          {
+            "feature": "hypertension",
+            "mean_a": 0.10501089324618737,
+            "median_a": 0.0,
+            "mean_b": 0.3269447576099211,
+            "median_b": 0.0,
+            "smd": -0.5599981230710015
+          },
+          {
+            "feature": "heart_disease",
+            "mean_a": 0.03529411764705882,
+            "median_a": 0.0,
+            "mean_b": 0.20676437429537767,
+            "median_b": 0.0,
+            "smd": -0.5448126109853125
+          },
+          {
+            "feature": "age",
+            "mean_a": 56.983442265795205,
+            "median_a": 57.0,
+            "mean_b": 63.646448703494926,
+            "median_b": 65.0,
+            "smd": -0.48265634821869907
+          }
+        ]
+      },
+      "fp_vs_tn_at_t_high": {
+        "n_a": 3902,
+        "n_b": 55575,
+        "features": {
+          "age": {
+            "mean_a": 65.61199384930805,
+            "median_a": 66.0,
+            "mean_b": 46.17255960413855,
+            "median_b": 45.0,
+            "smd": 1.3337248442451117
+          },
+          "hypertension": {
+            "mean_a": 0.4010763710917478,
+            "median_a": 0.0,
+            "mean_b": 0.04894286999550158,
+            "median_b": 0.0,
+            "smd": 0.9298536524779996
+          },
+          "heart_disease": {
+            "mean_a": 0.22629420809841108,
+            "median_a": 0.0,
+            "mean_b": 0.02274403958614485,
+            "median_b": 0.0,
+            "smd": 0.6479776251625629
+          },
+          "bmi": {
+            "mean_a": 34.22574577139928,
+            "median_a": 33.0,
+            "mean_b": 27.81332451641925,
+            "median_b": 27.32,
+            "smd": 0.9903784721474403
+          },
+          "blood_glucose_level": {
+            "mean_a": 152.20707329574577,
+            "median_a": 155.0,
+            "mean_b": 131.5038956365272,
+            "median_b": 140.0,
+            "smd": 0.717085484766828
+          },
+          "gender_Female": {
+            "mean_a": 0.4741158380317786,
+            "median_a": 0.0,
+            "mean_b": 0.6239856050382366,
+            "median_b": 1.0,
+            "smd": -0.3046455311644958
+          },
+          "gender_Male": {
+            "mean_a": 0.5258841619682214,
+            "median_a": 1.0,
+            "mean_b": 0.3757804768331084,
+            "median_b": 0.0,
+            "smd": 0.3051393266075712
+          },
+          "gender_Other": {
+            "mean_a": 0.0,
+            "median_a": 0.0,
+            "mean_b": 0.00023391812865497077,
+            "median_b": 0.0,
+            "smd": -0.021631858408855554
+          },
+          "smoking_history_No Info": {
+            "mean_a": 0.09174782162993336,
+            "median_a": 0.0,
+            "mean_b": 0.2993252361673414,
+            "median_b": 0.0,
+            "smd": -0.5422484880363627
+          },
+          "smoking_history_current": {
+            "mean_a": 0.1035366478728857,
+            "median_a": 0.0,
+            "mean_b": 0.1118668466036887,
+            "median_b": 0.0,
+            "smd": -0.02687195509245841
+          },
+          "smoking_history_ever": {
+            "mean_a": 0.06842644797539724,
+            "median_a": 0.0,
+            "mean_b": 0.04572199730094467,
+            "median_b": 0.0,
+            "smd": 0.09798017925235442
+          },
+          "smoking_history_former": {
+            "mean_a": 0.2450025627883137,
+            "median_a": 0.0,
+            "mean_b": 0.09484480431848853,
+            "median_b": 0.0,
+            "smd": 0.4080173994821359
+          },
+          "smoking_history_never": {
+            "mean_a": 0.41465914915427987,
+            "median_a": 0.0,
+            "mean_b": 0.37826360773729195,
+            "median_b": 0.0,
+            "smd": 0.07445017993779394
+          },
+          "smoking_history_not current": {
+            "mean_a": 0.07662737057919015,
+            "median_a": 0.0,
+            "mean_b": 0.06997750787224472,
+            "median_b": 0.0,
+            "smd": 0.02551460994605344
+          }
+        },
+        "top5": [
+          {
+            "feature": "age",
+            "mean_a": 65.61199384930805,
+            "median_a": 66.0,
+            "mean_b": 46.17255960413855,
+            "median_b": 45.0,
+            "smd": 1.3337248442451117
+          },
+          {
+            "feature": "bmi",
+            "mean_a": 34.22574577139928,
+            "median_a": 33.0,
+            "mean_b": 27.81332451641925,
+            "median_b": 27.32,
+            "smd": 0.9903784721474403
+          },
+          {
+            "feature": "hypertension",
+            "mean_a": 0.4010763710917478,
+            "median_a": 0.0,
+            "mean_b": 0.04894286999550158,
+            "median_b": 0.0,
+            "smd": 0.9298536524779996
+          },
+          {
+            "feature": "blood_glucose_level",
+            "mean_a": 152.20707329574577,
+            "median_a": 155.0,
+            "mean_b": 131.5038956365272,
+            "median_b": 140.0,
+            "smd": 0.717085484766828
+          },
+          {
+            "feature": "heart_disease",
+            "mean_a": 0.22629420809841108,
+            "median_a": 0.0,
+            "mean_b": 0.02274403958614485,
+            "median_b": 0.0,
+            "smd": 0.6479776251625629
+          }
+        ]
+      },
+      "false_negative_miss_types_at_t_screen": {
+        "n_false_negatives": 1267,
+        "near_miss_share (p >= 0.5*t_screen)": 0.6085240726124704,
+        "confident_miss_share (p < 0.25*t_screen)": 0.18232044198895028,
+        "in_between_share": 0.2091554853985793
+      }
+    },
+    "subgroups": {
+      "note": "Exploratory; not corrected for multiple comparisons.",
+      "overall_recall_at_t_screen": 0.8117384843982169,
+      "partitions": {
+        "age_band": {
+          "18-39": {
+            "n": 22620,
+            "positives": 500,
+            "prevalence": 0.022104332449160036,
+            "mean_predicted": 0.02174393864096143,
+            "observed_rate": 0.022104332449160036,
+            "calibration_gap": -0.0003603938081986058,
+            "at_t_screen": {
+              "recall": 0.43,
+              "precision": 0.47671840354767187,
+              "flagged_share": 0.019938107869142352
+            },
+            "at_t_high": {
+              "recall": 0.37,
+              "precision": 0.8078602620087336,
+              "flagged_share": 0.010123784261715296
+            },
+            "roc_auc": 0.9061139692585894,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.43,
+              "ci_low": 0.3862971479671681,
+              "ci_high": 0.47465041304520267
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.0003603938081986058,
+              "ci_low": -0.0018534054397775198,
+              "ci_high": 0.0010746491103869786
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "40-59": {
+            "n": 23497,
+            "positives": 2296,
+            "prevalence": 0.09771460186406776,
+            "mean_predicted": 0.09833968272375808,
+            "observed_rate": 0.09771460186406776,
+            "calibration_gap": 0.000625080859690319,
+            "at_t_screen": {
+              "recall": 0.7334494773519163,
+              "precision": 0.3702726473175022,
+              "flagged_share": 0.19355662424990425
+            },
+            "at_t_high": {
+              "recall": 0.5770905923344948,
+              "precision": 0.5581297388374052,
+              "flagged_share": 0.10103417457547773
+            },
+            "roc_auc": 0.9021246902264652,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7334494773519163,
+              "ci_low": 0.7150898963074397,
+              "ci_high": 0.7512034890468386
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.000625080859690319,
+              "ci_low": -0.00235935400875971,
+              "ci_high": 0.003233674857899497
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "60+": {
+            "n": 20090,
+            "positives": 3934,
+            "prevalence": 0.19581881533101045,
+            "mean_predicted": 0.19549351497296005,
+            "observed_rate": 0.19581881533101045,
+            "calibration_gap": -0.0003253003580503955,
+            "at_t_screen": {
+              "recall": 0.9059481443823081,
+              "precision": 0.37268639548258914,
+              "flagged_share": 0.4760079641612743
+            },
+            "at_t_high": {
+              "recall": 0.7435180477885104,
+              "precision": 0.5101151028950122,
+              "flagged_share": 0.28541562966650075
+            },
+            "roc_auc": 0.8891267217582308,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9059481443823081,
+              "ci_low": 0.8965941851590232,
+              "ci_high": 0.9149715906365861
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.0003253003580503955,
+              "ci_low": -0.004188837560390987,
+              "ci_high": 0.0034954632362972585
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          }
+        },
+        "gender": {
+          "gender_Female": {
+            "n": 40049,
+            "positives": 3521,
+            "prevalence": 0.08791730130590027,
+            "mean_predicted": 0.08797983389140407,
+            "observed_rate": 0.08791730130590027,
+            "calibration_gap": 6.253258550380225e-05,
+            "at_t_screen": {
+              "recall": 0.7881283726214143,
+              "precision": 0.37596531635279773,
+              "flagged_share": 0.18429923343903717
+            },
+            "at_t_high": {
+              "recall": 0.6373189434819654,
+              "precision": 0.5481191988275526,
+              "flagged_share": 0.10222477465105247
+            },
+            "roc_auc": 0.9283771900851944,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7881283726214143,
+              "ci_low": 0.774714994933817,
+              "ci_high": 0.8012742272590158
+            },
+            "calibration_gap_ci": {
+              "estimate": 6.253258550380225e-05,
+              "ci_low": -0.001996447165303828,
+              "ci_high": 0.001990261672957593
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "gender_Male": {
+            "n": 26145,
+            "positives": 3209,
+            "prevalence": 0.12273857334098298,
+            "mean_predicted": 0.12262949795263779,
+            "observed_rate": 0.12273857334098298,
+            "calibration_gap": -0.00010907538834518948,
+            "at_t_screen": {
+              "recall": 0.8376441258959177,
+              "precision": 0.37432112519147753,
+              "flagged_share": 0.2746605469497036
+            },
+            "at_t_high": {
+              "recall": 0.6827672172016205,
+              "precision": 0.5163799198680179,
+              "flagged_share": 0.16228724421495505
+            },
+            "roc_auc": 0.9168688587632251,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.8376441258959177,
+              "ci_low": 0.8240401073039071,
+              "ci_high": 0.851022222646543
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.00010907538834518948,
+              "ci_low": -0.003147188496701692,
+              "ci_high": 0.002719435218369776
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "gender_Other": {
+            "n": 13,
+            "positives": 0,
+            "prevalence": 0.0,
+            "mean_predicted": 0.026733948992421992,
+            "observed_rate": 0.0,
+            "calibration_gap": 0.026733948992421992,
+            "at_t_screen": {
+              "recall": null,
+              "precision": null,
+              "flagged_share": 0.0
+            },
+            "at_t_high": {
+              "recall": null,
+              "precision": null,
+              "flagged_share": 0.0
+            },
+            "roc_auc": "insufficient data",
+            "recall_at_t_screen_ci": {
+              "estimate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.026733948992421992,
+              "ci_low": 0.006429180001410155,
+              "ci_high": 0.05249213298755841
+            },
+            "flags": [
+              "too small"
+            ]
+          }
+        },
+        "bmi_band": {
+          "<18.5": {
+            "n": 800,
+            "positives": 30,
+            "prevalence": 0.0375,
+            "mean_predicted": 0.03458337875199504,
+            "observed_rate": 0.0375,
+            "calibration_gap": -0.002916621248004958,
+            "at_t_screen": {
+              "recall": 0.43333333333333335,
+              "precision": 0.4482758620689655,
+              "flagged_share": 0.03625
+            },
+            "at_t_high": {
+              "recall": 0.36666666666666664,
+              "precision": 1.0,
+              "flagged_share": 0.01375
+            },
+            "roc_auc": 0.8891341991341992,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.43333333333333335,
+              "ci_low": 0.25786290322580646,
+              "ci_high": 0.6129032258064516
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.002916621248004958,
+              "ci_low": -0.01326869997822359,
+              "ci_high": 0.006935330767104462
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "18.5-25": {
+            "n": 13864,
+            "positives": 648,
+            "prevalence": 0.0467397576457011,
+            "mean_predicted": 0.04572183832291966,
+            "observed_rate": 0.0467397576457011,
+            "calibration_gap": -0.0010179193227814395,
+            "at_t_screen": {
+              "recall": 0.6219135802469136,
+              "precision": 0.36014298480786416,
+              "flagged_share": 0.08071263704558569
+            },
+            "at_t_high": {
+              "recall": 0.4583333333333333,
+              "precision": 0.5987903225806451,
+              "flagged_share": 0.03577611079053664
+            },
+            "roc_auc": 0.9244104485210594,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.6219135802469136,
+              "ci_low": 0.5844955930763512,
+              "ci_high": 0.6579803464832001
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.0010179193227814395,
+              "ci_low": -0.003860386733687812,
+              "ci_high": 0.0015303852667483435
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "25-30": {
+            "n": 33326,
+            "positives": 2664,
+            "prevalence": 0.07993758626897918,
+            "mean_predicted": 0.08060867851066286,
+            "observed_rate": 0.07993758626897918,
+            "calibration_gap": 0.0006710922416836851,
+            "at_t_screen": {
+              "recall": 0.7327327327327328,
+              "precision": 0.3409606986899563,
+              "flagged_share": 0.1717877933145292
+            },
+            "at_t_high": {
+              "recall": 0.5386636636636637,
+              "precision": 0.5616438356164384,
+              "flagged_share": 0.07666686671067635
+            },
+            "roc_auc": 0.9123009722102247,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7327327327327328,
+              "ci_low": 0.7147964275064365,
+              "ci_high": 0.7498206282160444
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0006710922416836851,
+              "ci_low": -0.001458926152868391,
+              "ci_high": 0.00287128861877161
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "30+": {
+            "n": 18217,
+            "positives": 3388,
+            "prevalence": 0.18598012845144646,
+            "mean_predicted": 0.18565521453963627,
+            "observed_rate": 0.18598012845144646,
+            "calibration_gap": -0.0003249139118101929,
+            "at_t_screen": {
+              "recall": 0.9135182998819362,
+              "precision": 0.4025230849265184,
+              "flagged_share": 0.4220782785310424
+            },
+            "at_t_high": {
+              "recall": 0.79456906729634,
+              "precision": 0.5103317535545023,
+              "flagged_share": 0.2895646923203601
+            },
+            "roc_auc": 0.9112434488310384,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9135182998819362,
+              "ci_low": 0.9047756776991425,
+              "ci_high": 0.923913285741973
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.0003249139118101929,
+              "ci_low": -0.004324645540041317,
+              "ci_high": 0.003985203155449132
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          }
+        },
+        "smoking_history": {
+          "smoking_history_No Info": {
+            "n": 18132,
+            "positives": 1139,
+            "prevalence": 0.0628171189058019,
+            "mean_predicted": 0.06304537073852426,
+            "observed_rate": 0.0628171189058019,
+            "calibration_gap": 0.00022825183272236205,
+            "at_t_screen": {
+              "recall": 0.6505706760316067,
+              "precision": 0.3990306946688207,
+              "flagged_share": 0.10241561879549967
+            },
+            "at_t_high": {
+              "recall": 0.52414398595259,
+              "precision": 0.625130890052356,
+              "flagged_share": 0.05266931392014119
+            },
+            "roc_auc": 0.9221034928031875,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.6505706760316067,
+              "ci_low": 0.623041451685344,
+              "ci_high": 0.6772447019742797
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.00022825183272236205,
+              "ci_low": -0.0024868640061990284,
+              "ci_high": 0.0030812908115458795
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "smoking_history_current": {
+            "n": 7360,
+            "positives": 739,
+            "prevalence": 0.10040760869565217,
+            "mean_predicted": 0.1001767885566274,
+            "observed_rate": 0.10040760869565217,
+            "calibration_gap": -0.0002308201390247705,
+            "at_t_screen": {
+              "recall": 0.790257104194858,
+              "precision": 0.37055837563451777,
+              "flagged_share": 0.2141304347826087
+            },
+            "at_t_high": {
+              "recall": 0.6292286874154263,
+              "precision": 0.5350978135788262,
+              "flagged_share": 0.11807065217391305
+            },
+            "roc_auc": 0.9182831352818225,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.790257104194858,
+              "ci_low": 0.7628454386474649,
+              "ci_high": 0.8183058204940084
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.0002308201390247705,
+              "ci_low": -0.005154093910414692,
+              "ci_high": 0.004584510302619999
+            },
+            "flags": []
+          },
+          "smoking_history_ever": {
+            "n": 3184,
+            "positives": 376,
+            "prevalence": 0.11809045226130653,
+            "mean_predicted": 0.11788449085118066,
+            "observed_rate": 0.11809045226130653,
+            "calibration_gap": -0.00020596141012586833,
+            "at_t_screen": {
+              "recall": 0.8324468085106383,
+              "precision": 0.36143187066974597,
+              "flagged_share": 0.2719849246231156
+            },
+            "at_t_high": {
+              "recall": 0.675531914893617,
+              "precision": 0.4875239923224568,
+              "flagged_share": 0.16363065326633167
+            },
+            "roc_auc": 0.9126185821664545,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.8324468085106383,
+              "ci_low": 0.7937245230990568,
+              "ci_high": 0.8710710507993467
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.00020596141012586833,
+              "ci_low": -0.008640348241025279,
+              "ci_high": 0.00825895881168604
+            },
+            "flags": []
+          },
+          "smoking_history_former": {
+            "n": 7516,
+            "positives": 1289,
+            "prevalence": 0.17150079829696646,
+            "mean_predicted": 0.17116438060458783,
+            "observed_rate": 0.17150079829696646,
+            "calibration_gap": -0.00033641769237863217,
+            "at_t_screen": {
+              "recall": 0.9146625290923196,
+              "precision": 0.38428943937418514,
+              "flagged_share": 0.40819584885577437
+            },
+            "at_t_high": {
+              "recall": 0.7602792862684251,
+              "precision": 0.506198347107438,
+              "flagged_share": 0.2575838211814795
+            },
+            "roc_auc": 0.9093467684897334,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9146625290923196,
+              "ci_low": 0.898538723163384,
+              "ci_high": 0.9289630135600081
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.00033641769237863217,
+              "ci_low": -0.0072776201624129904,
+              "ci_high": 0.005608474940394807
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "smoking_history_never": {
+            "n": 25276,
+            "positives": 2636,
+            "prevalence": 0.10428865326792214,
+            "mean_predicted": 0.10428262165325179,
+            "observed_rate": 0.10428865326792214,
+            "calibration_gap": -6.031614670345964e-06,
+            "at_t_screen": {
+              "recall": 0.8380121396054628,
+              "precision": 0.3668825776449095,
+              "flagged_share": 0.238210159835417
+            },
+            "at_t_high": {
+              "recall": 0.6733687405159332,
+              "precision": 0.5231358679634541,
+              "flagged_share": 0.13423801234372526
+            },
+            "roc_auc": 0.9266004027544679,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.8380121396054628,
+              "ci_low": 0.8245191787134848,
+              "ci_high": 0.8518413171615796
+            },
+            "calibration_gap_ci": {
+              "estimate": -6.031614670345964e-06,
+              "ci_low": -0.002560391402264358,
+              "ci_high": 0.0026701450839632557
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "smoking_history_not current": {
+            "n": 4739,
+            "positives": 551,
+            "prevalence": 0.11626925511711332,
+            "mean_predicted": 0.11645854788265987,
+            "observed_rate": 0.11626925511711332,
+            "calibration_gap": 0.0001892927655465504,
+            "at_t_screen": {
+              "recall": 0.7931034482758621,
+              "precision": 0.37223168654173766,
+              "flagged_share": 0.24773158894281494
+            },
+            "at_t_high": {
+              "recall": 0.6606170598911071,
+              "precision": 0.5490196078431373,
+              "flagged_share": 0.1399029331082507
+            },
+            "roc_auc": 0.9115453018476435,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7931034482758621,
+              "ci_low": 0.7618147448015122,
+              "ci_high": 0.8291770048218716
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0001892927655465504,
+              "ci_low": -0.006858899974808879,
+              "ci_high": 0.006829082925073531
+            },
+            "flags": []
+          }
+        },
+        "hypertension": {
+          "hypertension=0": {
+            "n": 60231,
+            "positives": 5039,
+            "prevalence": 0.08366123756869386,
+            "mean_predicted": 0.08398096467472847,
+            "observed_rate": 0.08366123756869386,
+            "calibration_gap": 0.0003197271060346174,
+            "at_t_screen": {
+              "recall": 0.75927763445128,
+              "precision": 0.3618993567915248,
+              "flagged_share": 0.1755242317079245
+            },
+            "at_t_high": {
+              "recall": 0.5923794403651518,
+              "precision": 0.560879368658399,
+              "flagged_share": 0.0883598147133536
+            },
+            "roc_auc": 0.9218541887266853,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.75927763445128,
+              "ci_low": 0.7479832365866625,
+              "ci_high": 0.7716561885756006
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0003197271060346174,
+              "ci_low": -0.0012661467579998535,
+              "ci_high": 0.0018953687266509492
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "hypertension=1": {
+            "n": 5976,
+            "positives": 1691,
+            "prevalence": 0.28296519410977244,
+            "mean_predicted": 0.2797427459005837,
+            "observed_rate": 0.28296519410977244,
+            "calibration_gap": -0.0032224482091887663,
+            "at_t_screen": {
+              "recall": 0.9680662329982259,
+              "precision": 0.4102756892230576,
+              "flagged_share": 0.6676706827309237
+            },
+            "at_t_high": {
+              "recall": 0.8574807806031933,
+              "precision": 0.48092868988391374,
+              "flagged_share": 0.5045180722891566
+            },
+            "roc_auc": 0.8670276506758616,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9680662329982259,
+              "ci_low": 0.9585573125741496,
+              "ci_high": 0.9754949777233947
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.0032224482091887663,
+              "ci_low": -0.01250210220061965,
+              "ci_high": 0.006343964594802615
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          }
+        },
+        "heart_disease": {
+          "heart_disease=0": {
+            "n": 63062,
+            "positives": 5732,
+            "prevalence": 0.09089467508166567,
+            "mean_predicted": 0.09113170492775031,
+            "observed_rate": 0.09089467508166567,
+            "calibration_gap": 0.0002370298460846465,
+            "at_t_screen": {
+              "recall": 0.7824494068387997,
+              "precision": 0.3614312192763317,
+              "flagged_share": 0.1967746027718753
+            },
+            "at_t_high": {
+              "recall": 0.6137473831123517,
+              "precision": 0.538167355055836,
+              "flagged_share": 0.10365989026672164
+            },
+            "roc_auc": 0.9216635040044969,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7824494068387997,
+              "ci_low": 0.7718932022489271,
+              "ci_high": 0.7929408994720497
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0002370298460846465,
+              "ci_low": -0.0014414583281859034,
+              "ci_high": 0.0019473988958930149
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "heart_disease=1": {
+            "n": 3145,
+            "positives": 998,
+            "prevalence": 0.31732909379968205,
+            "mean_predicted": 0.3125763296253316,
+            "observed_rate": 0.31732909379968205,
+            "calibration_gap": -0.004752764174350443,
+            "at_t_screen": {
+              "recall": 0.9799599198396793,
+              "precision": 0.454249883882954,
+              "flagged_share": 0.6845786963434022
+            },
+            "at_t_high": {
+              "recall": 0.9188376753507014,
+              "precision": 0.5094444444444445,
+              "flagged_share": 0.5723370429252782
+            },
+            "roc_auc": 0.872674319295321,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9799599198396793,
+              "ci_low": 0.9704138884371443,
+              "ci_high": 0.9877806616660871
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.004752764174350443,
+              "ci_low": -0.017333453577809535,
+              "ci_high": 0.007295248664966243
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          }
+        }
+      }
+    },
+    "robustness": {
+      "control": {
+        "noise_sd": {},
+        "n_draws": 1,
+        "metrics": {
+          "band_change": {
+            "mean": 0.0,
+            "sd": 0.0
+          },
+          "high_in_or_out": {
+            "mean": 0.0,
+            "sd": 0.0
+          },
+          "recall_change_at_t_screen": {
+            "mean": 0.0,
+            "sd": 0.0
+          },
+          "roc_auc_change": {
+            "mean": 0.0,
+            "sd": 0.0
+          },
+          "pr_auc_change": {
+            "mean": 0.0,
+            "sd": 0.0
+          }
+        }
+      },
+      "typical": {
+        "noise_sd": {
+          "bmi": 0.5,
+          "blood_glucose_level": 10.0
+        },
+        "n_draws": 20,
+        "metrics": {
+          "band_change": {
+            "mean": 0.0684980440134729,
+            "sd": 0.0007269418329625544
+          },
+          "high_in_or_out": {
+            "mean": 0.03185463772712855,
+            "sd": 0.0005532280705001769
+          },
+          "recall_change_at_t_screen": {
+            "mean": -0.06557949479940564,
+            "sd": 0.0025129851932424495
+          },
+          "roc_auc_change": {
+            "mean": -0.05961192685493995,
+            "sd": 0.0022408187738511076
+          },
+          "pr_auc_change": {
+            "mean": -0.08189582285924543,
+            "sd": 0.0021438403375379773
+          }
+        }
+      },
+      "poor": {
+        "noise_sd": {
+          "bmi": 1.5,
+          "blood_glucose_level": 30.0
+        },
+        "n_draws": 20,
+        "metrics": {
+          "band_change": {
+            "mean": 0.12924992825532045,
+            "sd": 0.0010717935746632336
+          },
+          "high_in_or_out": {
+            "mean": 0.07172730980107844,
+            "sd": 0.0007938588736904735
+          },
+          "recall_change_at_t_screen": {
+            "mean": -0.11528231797919766,
+            "sd": 0.004566150459678798
+          },
+          "roc_auc_change": {
+            "mean": -0.11639163206444803,
+            "sd": 0.0027296658690704064
+          },
+          "pr_auc_change": {
+            "mean": -0.28121874248369305,
+            "sd": 0.003010712205759091
+          }
+        }
+      },
+      "note": "Noise added to held-out rows only; clipped to clinical validation ranges; binary and one-hot columns unchanged (CVD prevalentHyp is held fixed here; its rule flag is measured separately)."
+    },
+    "train_serve_skew": {
+      "note": "Skew checks 4a/4b apply to the CVD model only."
+    },
+    "borderline": {
+      "within_0.02_of_t_screen": 0.060688446840968475,
+      "within_0.05_of_t_screen": 0.13143625296418807,
+      "within_0.02_of_t_high": 0.032957240170978896,
+      "within_0.05_of_t_high": 0.0715181174196082
+    }
+  },
+  "test_confirmation": {
+    "uses_test_data": true,
+    "note": "Descriptive confirmation only. The test set had already been used once for the final evaluation (Task 4). Nothing was changed because of these results.",
+    "n_test": 16552,
+    "n_test_positives": 1683,
+    "error_summary": {
+      "at_t_screen": {
+        "threshold": 0.13,
+        "tp": 1406,
+        "fp": 2247,
+        "fn": 277,
+        "tn": 12622,
+        "false_negative_rate": 0.16458704693998813,
+        "false_positive_rate": 0.15111977940681956
+      },
+      "at_t_high": {
+        "threshold": 0.21,
+        "tp": 1151,
+        "fp": 1004,
+        "fn": 532,
+        "tn": 13865,
+        "false_negative_rate": 0.31610219845513965,
+        "false_positive_rate": 0.06752303450131146
+      }
+    },
+    "fn_vs_tp_at_t_screen": {
+      "n_a": 277,
+      "n_b": 1406,
+      "features": {
+        "age": {
+          "mean_a": 50.43321299638989,
+          "median_a": 49.0,
+          "mean_b": 63.827880512091035,
+          "median_b": 65.0,
+          "smd": -0.9402533458631038
+        },
+        "hypertension": {
+          "mean_a": 0.036101083032490974,
+          "median_a": 0.0,
+          "mean_b": 0.27453769559032715,
+          "median_b": 0.0,
+          "smd": -0.6967299449045777
+        },
+        "heart_disease": {
+          "mean_a": 0.02527075812274368,
+          "median_a": 0.0,
+          "mean_b": 0.1856330014224751,
+          "median_b": 0.0,
+          "smd": -0.5405773557205836
+        },
+        "bmi": {
+          "mean_a": 28.280758122743684,
+          "median_a": 27.32,
+          "mean_b": 32.767844950213366,
+          "median_b": 30.965,
+          "smd": -0.671124176788444
+        },
+        "blood_glucose_level": {
+          "mean_a": 151.58483754512636,
+          "median_a": 145.0,
+          "mean_b": 203.3584637268848,
+          "median_b": 200.0,
+          "smd": -1.1433355694463574
+        },
+        "gender_Female": {
+          "mean_a": 0.6534296028880866,
+          "median_a": 1.0,
+          "mean_b": 0.5028449502133713,
+          "median_b": 1.0,
+          "smd": 0.30819947726959257
+        },
+        "gender_Male": {
+          "mean_a": 0.34657039711191334,
+          "median_a": 0.0,
+          "mean_b": 0.4971550497866287,
+          "median_b": 0.0,
+          "smd": -0.3081994772695927
+        },
+        "gender_Other": {
+          "mean_a": 0.0,
+          "median_a": 0.0,
+          "mean_b": 0.0,
+          "median_b": 0.0,
+          "smd": 0.0
+        },
+        "smoking_history_No Info": {
+          "mean_a": 0.30324909747292417,
+          "median_a": 0.0,
+          "mean_b": 0.1337126600284495,
+          "median_b": 0.0,
+          "smd": 0.41865912343630385
+        },
+        "smoking_history_current": {
+          "mean_a": 0.12274368231046931,
+          "median_a": 0.0,
+          "mean_b": 0.12304409672830725,
+          "median_b": 0.0,
+          "smd": -0.0009140286018291581
+        },
+        "smoking_history_ever": {
+          "mean_a": 0.04693140794223827,
+          "median_a": 0.0,
+          "mean_b": 0.05689900426742532,
+          "median_b": 0.0,
+          "smd": -0.044893933217802044
+        },
+        "smoking_history_former": {
+          "mean_a": 0.08664259927797834,
+          "median_a": 0.0,
+          "mean_b": 0.19559032716927455,
+          "median_b": 0.0,
+          "smd": -0.3165767059461679
+        },
+        "smoking_history_never": {
+          "mean_a": 0.37545126353790614,
+          "median_a": 0.0,
+          "mean_b": 0.40753911806543386,
+          "median_b": 0.0,
+          "smd": -0.06570746004261771
+        },
+        "smoking_history_not current": {
+          "mean_a": 0.06498194945848375,
+          "median_a": 0.0,
+          "mean_b": 0.08321479374110953,
+          "median_b": 0.0,
+          "smd": -0.06958192968582567
+        }
+      },
+      "top5": [
+        {
+          "feature": "blood_glucose_level",
+          "mean_a": 151.58483754512636,
+          "median_a": 145.0,
+          "mean_b": 203.3584637268848,
+          "median_b": 200.0,
+          "smd": -1.1433355694463574
+        },
+        {
+          "feature": "age",
+          "mean_a": 50.43321299638989,
+          "median_a": 49.0,
+          "mean_b": 63.827880512091035,
+          "median_b": 65.0,
+          "smd": -0.9402533458631038
+        },
+        {
+          "feature": "hypertension",
+          "mean_a": 0.036101083032490974,
+          "median_a": 0.0,
+          "mean_b": 0.27453769559032715,
+          "median_b": 0.0,
+          "smd": -0.6967299449045777
+        },
+        {
+          "feature": "bmi",
+          "mean_a": 28.280758122743684,
+          "median_a": 27.32,
+          "mean_b": 32.767844950213366,
+          "median_b": 30.965,
+          "smd": -0.671124176788444
+        },
+        {
+          "feature": "heart_disease",
+          "mean_a": 0.02527075812274368,
+          "median_a": 0.0,
+          "mean_b": 0.1856330014224751,
+          "median_b": 0.0,
+          "smd": -0.5405773557205836
+        }
+      ]
+    },
+    "false_negative_miss_types_at_t_screen": {
+      "n_false_negatives": 277,
+      "near_miss_share (p >= 0.5*t_screen)": 0.6064981949458483,
+      "confident_miss_share (p < 0.25*t_screen)": 0.23465703971119134,
+      "in_between_share": 0.1588447653429603
+    },
+    "subgroups": {
+      "note": "Exploratory; not corrected for multiple comparisons.",
+      "overall_recall_at_t_screen": 0.8354129530600118,
+      "partitions": {
+        "age_band": {
+          "18-39": {
+            "n": 5643,
+            "positives": 128,
+            "prevalence": 0.022682970051391103,
+            "mean_predicted": 0.02353971265256405,
+            "observed_rate": 0.022682970051391103,
+            "calibration_gap": 0.0008567426011729454,
+            "at_t_screen": {
+              "recall": 0.4609375,
+              "precision": 0.5959595959595959,
+              "flagged_share": 0.017543859649122806
+            },
+            "at_t_high": {
+              "recall": 0.4375,
+              "precision": 0.8484848484848485,
+              "flagged_share": 0.011695906432748537
+            },
+            "roc_auc": 0.8841901348594741,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.4609375,
+              "ci_low": 0.3712121212121212,
+              "ci_high": 0.5431128185907047
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0008567426011729454,
+              "ci_low": -0.0018311043384222707,
+              "ci_high": 0.0036711430090611394
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "40-59": {
+            "n": 5953,
+            "positives": 560,
+            "prevalence": 0.09407021669746346,
+            "mean_predicted": 0.096640944480896,
+            "observed_rate": 0.09407021669746346,
+            "calibration_gap": 0.002570727783432536,
+            "at_t_screen": {
+              "recall": 0.7607142857142857,
+              "precision": 0.3714036617262424,
+              "flagged_share": 0.1926759616999832
+            },
+            "at_t_high": {
+              "recall": 0.6107142857142858,
+              "precision": 0.5767284991568297,
+              "flagged_share": 0.09961364018142113
+            },
+            "roc_auc": 0.9095990834679876,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7607142857142857,
+              "ci_low": 0.7263192160967966,
+              "ci_high": 0.7946075492786019
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.002570727783432536,
+              "ci_low": -0.0025190443863415397,
+              "ci_high": 0.008044903684083947
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "60+": {
+            "n": 4956,
+            "positives": 995,
+            "prevalence": 0.20076674737691688,
+            "mean_predicted": 0.20231133699417114,
+            "observed_rate": 0.20076674737691688,
+            "calibration_gap": 0.0015445896172542606,
+            "at_t_screen": {
+              "recall": 0.9256281407035176,
+              "precision": 0.38263398421271294,
+              "flagged_share": 0.48567393058918484
+            },
+            "at_t_high": {
+              "recall": 0.75678391959799,
+              "precision": 0.5033422459893048,
+              "flagged_share": 0.3018563357546408
+            },
+            "roc_auc": 0.8918292548326079,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9256281407035176,
+              "ci_low": 0.9084638581056999,
+              "ci_high": 0.9407591439943241
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0015445896172542606,
+              "ci_low": -0.00650867781240292,
+              "ci_high": 0.009632579638615935
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          }
+        },
+        "gender": {
+          "gender_Female": {
+            "n": 10033,
+            "positives": 888,
+            "prevalence": 0.08850792385129073,
+            "mean_predicted": 0.08996506780385971,
+            "observed_rate": 0.08850792385129073,
+            "calibration_gap": 0.0014571439525689761,
+            "at_t_screen": {
+              "recall": 0.7961711711711712,
+              "precision": 0.38570649208947083,
+              "flagged_share": 0.18269709957141433
+            },
+            "at_t_high": {
+              "recall": 0.6531531531531531,
+              "precision": 0.5508072174738842,
+              "flagged_share": 0.10495365294528057
+            },
+            "roc_auc": 0.9273738541712844,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7961711711711712,
+              "ci_low": 0.7671915002560163,
+              "ci_high": 0.8209270789053691
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0014571439525689761,
+              "ci_low": -0.0025820228569064805,
+              "ci_high": 0.005187681693534341
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "gender_Male": {
+            "n": 6518,
+            "positives": 795,
+            "prevalence": 0.12196992942620435,
+            "mean_predicted": 0.12399103492498398,
+            "observed_rate": 0.12196992942620435,
+            "calibration_gap": 0.002021105498779624,
+            "at_t_screen": {
+              "recall": 0.879245283018868,
+              "precision": 0.3840659340659341,
+              "flagged_share": 0.27922675667382635
+            },
+            "at_t_high": {
+              "recall": 0.7182389937106918,
+              "precision": 0.5181488203266787,
+              "flagged_share": 0.16907026695305308
+            },
+            "roc_auc": 0.9265586176050078,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.879245283018868,
+              "ci_low": 0.8567451530401782,
+              "ci_high": 0.9002529854218362
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.002021105498779624,
+              "ci_low": -0.0034571864224693686,
+              "ci_high": 0.007653851726759101
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "gender_Other": {
+            "n": 1,
+            "positives": 0,
+            "prevalence": 0.0,
+            "mean_predicted": 0.0,
+            "observed_rate": 0.0,
+            "calibration_gap": 0.0,
+            "at_t_screen": {
+              "recall": null,
+              "precision": null,
+              "flagged_share": 0.0
+            },
+            "at_t_high": {
+              "recall": null,
+              "precision": null,
+              "flagged_share": 0.0
+            },
+            "roc_auc": "insufficient data",
+            "recall_at_t_screen_ci": {
+              "estimate": null,
+              "ci_low": null,
+              "ci_high": null
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0,
+              "ci_low": 0.0,
+              "ci_high": 0.0
+            },
+            "flags": [
+              "too small"
+            ]
+          }
+        },
+        "bmi_band": {
+          "<18.5": {
+            "n": 196,
+            "positives": 7,
+            "prevalence": 0.03571428571428571,
+            "mean_predicted": 0.04131893068552017,
+            "observed_rate": 0.03571428571428571,
+            "calibration_gap": 0.00560464497123446,
+            "at_t_screen": {
+              "recall": 0.42857142857142855,
+              "precision": 0.5,
+              "flagged_share": 0.030612244897959183
+            },
+            "at_t_high": {
+              "recall": 0.42857142857142855,
+              "precision": 1.0,
+              "flagged_share": 0.015306122448979591
+            },
+            "roc_auc": "insufficient data",
+            "recall_at_t_screen_ci": {
+              "estimate": 0.42857142857142855,
+              "ci_low": 0.0,
+              "ci_high": 0.9049999999999955
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.00560464497123446,
+              "ci_low": -0.015206645385419229,
+              "ci_high": 0.023278869290322975
+            },
+            "flags": [
+              "too small"
+            ]
+          },
+          "18.5-25": {
+            "n": 3548,
+            "positives": 181,
+            "prevalence": 0.05101465614430665,
+            "mean_predicted": 0.04942440614104271,
+            "observed_rate": 0.05101465614430665,
+            "calibration_gap": -0.0015902500032639391,
+            "at_t_screen": {
+              "recall": 0.7016574585635359,
+              "precision": 0.4205298013245033,
+              "flagged_share": 0.08511837655016911
+            },
+            "at_t_high": {
+              "recall": 0.5193370165745856,
+              "precision": 0.6394557823129252,
+              "flagged_share": 0.041431792559188274
+            },
+            "roc_auc": 0.9345048709689594,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7016574585635359,
+              "ci_low": 0.6336673806609547,
+              "ci_high": 0.7706054443053818
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.0015902500032639391,
+              "ci_low": -0.007002517253395669,
+              "ci_high": 0.0033578639483581216
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "25-30": {
+            "n": 8198,
+            "positives": 658,
+            "prevalence": 0.08026347889729202,
+            "mean_predicted": 0.08292587846517563,
+            "observed_rate": 0.08026347889729202,
+            "calibration_gap": 0.002662399567883611,
+            "at_t_screen": {
+              "recall": 0.7629179331306991,
+              "precision": 0.35527246992215145,
+              "flagged_share": 0.17235911197853135
+            },
+            "at_t_high": {
+              "recall": 0.5623100303951368,
+              "precision": 0.5572289156626506,
+              "flagged_share": 0.0809953647231032
+            },
+            "roc_auc": 0.9148465529334935,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7629179331306991,
+              "ci_low": 0.7305145303226687,
+              "ci_high": 0.7940084020611621
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.002662399567883611,
+              "ci_low": -0.0018577070119712362,
+              "ci_high": 0.007146267491754273
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "30+": {
+            "n": 4610,
+            "positives": 837,
+            "prevalence": 0.18156182212581345,
+            "mean_predicted": 0.1838417500257492,
+            "observed_rate": 0.18156182212581345,
+            "calibration_gap": 0.002279927899935752,
+            "at_t_screen": {
+              "recall": 0.9247311827956989,
+              "precision": 0.40062111801242234,
+              "flagged_share": 0.4190889370932755
+            },
+            "at_t_high": {
+              "recall": 0.8172043010752689,
+              "precision": 0.5100671140939598,
+              "flagged_share": 0.29088937093275485
+            },
+            "roc_auc": 0.9154897354370692,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9247311827956989,
+              "ci_low": 0.9040548881766189,
+              "ci_high": 0.9419766505636071
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.002279927899935752,
+              "ci_low": -0.006011293956973551,
+              "ci_high": 0.010277421731429093
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          }
+        },
+        "smoking_history": {
+          "smoking_history_No Info": {
+            "n": 4533,
+            "positives": 272,
+            "prevalence": 0.0600044120891242,
+            "mean_predicted": 0.06576324999332428,
+            "observed_rate": 0.0600044120891242,
+            "calibration_gap": 0.005758837904200079,
+            "at_t_screen": {
+              "recall": 0.6911764705882353,
+              "precision": 0.3708086785009862,
+              "flagged_share": 0.11184645929847783
+            },
+            "at_t_high": {
+              "recall": 0.5477941176470589,
+              "precision": 0.6056910569105691,
+              "flagged_share": 0.054268696227663796
+            },
+            "roc_auc": 0.919615924872648,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.6911764705882353,
+              "ci_low": 0.6347411876786281,
+              "ci_high": 0.7428800203355364
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.005758837904200079,
+              "ci_low": 0.0007803368451804805,
+              "ci_high": 0.010470217483078316
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)",
+              "miscalibrated (gap CI excludes 0)"
+            ]
+          },
+          "smoking_history_current": {
+            "n": 1816,
+            "positives": 207,
+            "prevalence": 0.11398678414096916,
+            "mean_predicted": 0.10980214178562164,
+            "observed_rate": 0.11398678414096916,
+            "calibration_gap": -0.004184642355347518,
+            "at_t_screen": {
+              "recall": 0.8357487922705314,
+              "precision": 0.43686868686868685,
+              "flagged_share": 0.21806167400881057
+            },
+            "at_t_high": {
+              "recall": 0.7004830917874396,
+              "precision": 0.6041666666666666,
+              "flagged_share": 0.13215859030837004
+            },
+            "roc_auc": 0.9281111981817255,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.8357487922705314,
+              "ci_low": 0.7850185506974122,
+              "ci_high": 0.8842105263157894
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.004184642355347518,
+              "ci_low": -0.014403794355493545,
+              "ci_high": 0.006117187422343288
+            },
+            "flags": []
+          },
+          "smoking_history_ever": {
+            "n": 807,
+            "positives": 93,
+            "prevalence": 0.11524163568773234,
+            "mean_predicted": 0.11856135725975037,
+            "observed_rate": 0.11524163568773234,
+            "calibration_gap": 0.003319721572018028,
+            "at_t_screen": {
+              "recall": 0.8602150537634409,
+              "precision": 0.35398230088495575,
+              "flagged_share": 0.28004956629491945
+            },
+            "at_t_high": {
+              "recall": 0.7419354838709677,
+              "precision": 0.46,
+              "flagged_share": 0.18587360594795538
+            },
+            "roc_auc": 0.9113204421553568,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.8602150537634409,
+              "ci_low": 0.7830086136177195,
+              "ci_high": 0.9263349780701754
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.003319721572018028,
+              "ci_low": -0.013318977512354608,
+              "ci_high": 0.02028039118305051
+            },
+            "flags": []
+          },
+          "smoking_history_former": {
+            "n": 1802,
+            "positives": 299,
+            "prevalence": 0.16592674805771365,
+            "mean_predicted": 0.16681908071041107,
+            "observed_rate": 0.16592674805771365,
+            "calibration_gap": 0.0008923326526974196,
+            "at_t_screen": {
+              "recall": 0.919732441471572,
+              "precision": 0.3767123287671233,
+              "flagged_share": 0.4051054384017758
+            },
+            "at_t_high": {
+              "recall": 0.7558528428093646,
+              "precision": 0.48394004282655245,
+              "flagged_share": 0.25915649278579356
+            },
+            "roc_auc": 0.9073024519522827,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.919732441471572,
+              "ci_low": 0.8880511432009627,
+              "ci_high": 0.9493253934314061
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0008923326526974196,
+              "ci_low": -0.011339196488343905,
+              "ci_high": 0.013392331378821792
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "smoking_history_never": {
+            "n": 6410,
+            "positives": 677,
+            "prevalence": 0.10561622464898596,
+            "mean_predicted": 0.10534942150115967,
+            "observed_rate": 0.10561622464898596,
+            "calibration_gap": -0.0002668031478262889,
+            "at_t_screen": {
+              "recall": 0.8463810930576071,
+              "precision": 0.3794701986754967,
+              "flagged_share": 0.23556942277691106
+            },
+            "at_t_high": {
+              "recall": 0.6838995568685377,
+              "precision": 0.5309633027522935,
+              "flagged_share": 0.1360374414976599
+            },
+            "roc_auc": 0.9290828629296661,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.8463810930576071,
+              "ci_low": 0.8164163579519904,
+              "ci_high": 0.8727893330234721
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.0002668031478262889,
+              "ci_low": -0.006105847998512045,
+              "ci_high": 0.005172400750719624
+            },
+            "flags": []
+          },
+          "smoking_history_not current": {
+            "n": 1184,
+            "positives": 135,
+            "prevalence": 0.11402027027027027,
+            "mean_predicted": 0.11968822777271271,
+            "observed_rate": 0.11402027027027027,
+            "calibration_gap": 0.005667957502442436,
+            "at_t_screen": {
+              "recall": 0.8666666666666667,
+              "precision": 0.4119718309859155,
+              "flagged_share": 0.23986486486486486
+            },
+            "at_t_high": {
+              "recall": 0.7333333333333333,
+              "precision": 0.55,
+              "flagged_share": 0.15202702702702703
+            },
+            "roc_auc": 0.9282491261518906,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.8666666666666667,
+              "ci_low": 0.8090842245989305,
+              "ci_high": 0.9230916030534352
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.005667957502442436,
+              "ci_low": -0.006487292182203872,
+              "ci_high": 0.017741582462111036
+            },
+            "flags": []
+          }
+        },
+        "hypertension": {
+          "hypertension=0": {
+            "n": 15052,
+            "positives": 1287,
+            "prevalence": 0.08550358756311453,
+            "mean_predicted": 0.08678746223449707,
+            "observed_rate": 0.08550358756311453,
+            "calibration_gap": 0.0012838746713825372,
+            "at_t_screen": {
+              "recall": 0.7925407925407926,
+              "precision": 0.384180790960452,
+              "flagged_share": 0.1763885197980335
+            },
+            "at_t_high": {
+              "recall": 0.634032634032634,
+              "precision": 0.5758645024700071,
+              "flagged_share": 0.09414031357959075
+            },
+            "roc_auc": 0.9274915180472754,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.7925407925407926,
+              "ci_low": 0.7725118483412322,
+              "ci_high": 0.8152689077638008
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0012838746713825372,
+              "ci_low": -0.001959818345946247,
+              "ci_high": 0.00441772857858618
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "hypertension=1": {
+            "n": 1500,
+            "positives": 396,
+            "prevalence": 0.264,
+            "mean_predicted": 0.2696455419063568,
+            "observed_rate": 0.264,
+            "calibration_gap": 0.005645541906356799,
+            "at_t_screen": {
+              "recall": 0.9747474747474747,
+              "precision": 0.3867735470941884,
+              "flagged_share": 0.6653333333333333
+            },
+            "at_t_high": {
+              "recall": 0.8459595959595959,
+              "precision": 0.453929539295393,
+              "flagged_share": 0.492
+            },
+            "roc_auc": 0.8643019872639438,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9747474747474747,
+              "ci_low": 0.95738976300609,
+              "ci_high": 0.9880445805273242
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.005645541906356799,
+              "ci_low": -0.01166286907990771,
+              "ci_high": 0.022791089157263425
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          }
+        },
+        "heart_disease": {
+          "heart_disease=0": {
+            "n": 15760,
+            "positives": 1415,
+            "prevalence": 0.08978426395939086,
+            "mean_predicted": 0.09228484332561493,
+            "observed_rate": 0.08978426395939086,
+            "calibration_gap": 0.0025005793662240677,
+            "at_t_screen": {
+              "recall": 0.8091872791519434,
+              "precision": 0.3682856223866195,
+              "flagged_share": 0.19727157360406092
+            },
+            "at_t_high": {
+              "recall": 0.6416961130742049,
+              "precision": 0.5369603784742756,
+              "flagged_share": 0.10729695431472082
+            },
+            "roc_auc": 0.9247894207237842,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.8091872791519434,
+              "ci_low": 0.7880244493143849,
+              "ci_high": 0.8297611717913038
+            },
+            "calibration_gap_ci": {
+              "estimate": 0.0025005793662240677,
+              "ci_low": -0.0009473875350304622,
+              "ci_high": 0.005712384539963626
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          },
+          "heart_disease=1": {
+            "n": 792,
+            "positives": 268,
+            "prevalence": 0.3383838383838384,
+            "mean_predicted": 0.3237172067165375,
+            "observed_rate": 0.3383838383838384,
+            "calibration_gap": -0.014666631667300922,
+            "at_t_screen": {
+              "recall": 0.9738805970149254,
+              "precision": 0.4797794117647059,
+              "flagged_share": 0.6868686868686869
+            },
+            "at_t_high": {
+              "recall": 0.9067164179104478,
+              "precision": 0.5237068965517241,
+              "flagged_share": 0.5858585858585859
+            },
+            "roc_auc": 0.8749572746952261,
+            "recall_at_t_screen_ci": {
+              "estimate": 0.9738805970149254,
+              "ci_low": 0.9525503997219326,
+              "ci_high": 0.9920357631972112
+            },
+            "calibration_gap_ci": {
+              "estimate": -0.014666631667300922,
+              "ci_low": -0.0377131177018387,
+              "ci_high": 0.008262300009679284
+            },
+            "flags": [
+              "recall differs from overall (CI excludes overall recall)"
+            ]
+          }
+        }
+      }
+    },
+    "agreement_with_oof": {
+      "fn_rate_at_t_screen": {
+        "oof": 0.18826151560178306,
+        "test": 0.16458704693998813
+      },
+      "fp_rate_at_t_screen": {
+        "oof": 0.1529835062292987,
+        "test": 0.15111977940681956
+      },
+      "top5_fn_features_oof": [
+        "blood_glucose_level",
+        "age",
+        "bmi",
+        "hypertension",
+        "heart_disease"
+      ],
+      "top5_fn_features_test": [
+        "blood_glucose_level",
+        "age",
+        "hypertension",
+        "bmi",
+        "heart_disease"
+      ],
+      "flagged_subgroups_oof": [
+        "age_band: 18-39",
+        "age_band: 40-59",
+        "age_band: 60+",
+        "bmi_band: 18.5-25",
+        "bmi_band: 25-30",
+        "bmi_band: 30+",
+        "bmi_band: <18.5",
+        "gender: gender_Female",
+        "gender: gender_Male",
+        "heart_disease: heart_disease=0",
+        "heart_disease: heart_disease=1",
+        "hypertension: hypertension=0",
+        "hypertension: hypertension=1",
+        "smoking_history: smoking_history_No Info",
+        "smoking_history: smoking_history_former",
+        "smoking_history: smoking_history_never"
+      ],
+      "flagged_subgroups_test": [
+        "age_band: 18-39",
+        "age_band: 40-59",
+        "age_band: 60+",
+        "bmi_band: 18.5-25",
+        "bmi_band: 25-30",
+        "bmi_band: 30+",
+        "gender: gender_Female",
+        "gender: gender_Male",
+        "heart_disease: heart_disease=0",
+        "heart_disease: heart_disease=1",
+        "hypertension: hypertension=0",
+        "hypertension: hypertension=1",
+        "smoking_history: smoking_history_No Info",
+        "smoking_history: smoking_history_former"
+      ],
+      "flagged_in_both": [
+        "age_band: 18-39",
+        "age_band: 40-59",
+        "age_band: 60+",
+        "bmi_band: 18.5-25",
+        "bmi_band: 25-30",
+        "bmi_band: 30+",
+        "gender: gender_Female",
+        "gender: gender_Male",
+        "heart_disease: heart_disease=0",
+        "heart_disease: heart_disease=1",
+        "hypertension: hypertension=0",
+        "hypertension: hypertension=1",
+        "smoking_history: smoking_history_No Info",
+        "smoking_history: smoking_history_former"
+      ]
+    }
+  },
+  "runtime_minutes": 0.4
+}

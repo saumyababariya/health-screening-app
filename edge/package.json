@@ -1,0 +1,9 @@
+{
+  "name": "asha-edge-scorer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline, dependency-free evaluator of the frozen v2 screening models (parity with the server).",
+  "main": "src/index.js",
+  "scripts": { "test": "node --test \"tests/*.test.js\"" }
+}

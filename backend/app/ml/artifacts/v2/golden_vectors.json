@@ -1,0 +1,1146 @@
+{
+  "diabetes": [
+    {
+      "features": {
+        "age": 76.0,
+        "hypertension": 1.0,
+        "heart_disease": 0.0,
+        "bmi": 25.63,
+        "blood_glucose_level": 240.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 1.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 1.0,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 64.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 27.32,
+        "blood_glucose_level": 155.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 1.0
+      },
+      "expected_probability": 0.12264151126146317,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 63.0,
+        "hypertension": 0.0,
+        "heart_disease": 1.0,
+        "bmi": 40.13,
+        "blood_glucose_level": 159.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 1.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.46124035120010376,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 73.0,
+        "hypertension": 0.0,
+        "heart_disease": 1.0,
+        "bmi": 31.2,
+        "blood_glucose_level": 260.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 1.0,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 80.0,
+        "hypertension": 1.0,
+        "heart_disease": 1.0,
+        "bmi": 28.06,
+        "blood_glucose_level": 130.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 1.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.3917663097381592,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 58.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 31.5,
+        "blood_glucose_level": 159.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 1.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.13461539149284363,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 43.0,
+        "hypertension": 1.0,
+        "heart_disease": 0.0,
+        "bmi": 35.39,
+        "blood_glucose_level": 300.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 1.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 1.0,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 47.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 31.2,
+        "blood_glucose_level": 220.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 1.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 1.0,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 80.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 27.32,
+        "blood_glucose_level": 155.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 1.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.15378610789775848,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 77.0,
+        "hypertension": 0.0,
+        "heart_disease": 1.0,
+        "bmi": 27.32,
+        "blood_glucose_level": 126.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.18377089500427246,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 45.0,
+        "hypertension": 1.0,
+        "heart_disease": 0.0,
+        "bmi": 30.1,
+        "blood_glucose_level": 145.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 1.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.15378610789775848,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 69.0,
+        "hypertension": 0.0,
+        "heart_disease": 1.0,
+        "bmi": 27.32,
+        "blood_glucose_level": 159.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.223300963640213,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 54.0,
+        "hypertension": 1.0,
+        "heart_disease": 0.0,
+        "bmi": 35.44,
+        "blood_glucose_level": 126.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 1.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.3174603283405304,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 31.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 25.88,
+        "blood_glucose_level": 126.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.008620689623057842,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 42.0,
+        "hypertension": 1.0,
+        "heart_disease": 0.0,
+        "bmi": 47.16,
+        "blood_glucose_level": 159.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 1.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.46124032139778137,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 53.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 22.53,
+        "blood_glucose_level": 160.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 1.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0243055559694767,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 18.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 21.54,
+        "blood_glucose_level": 200.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 23.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 34.56,
+        "blood_glucose_level": 85.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 33.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 31.82,
+        "blood_glucose_level": 80.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 80.0,
+        "hypertension": 1.0,
+        "heart_disease": 0.0,
+        "bmi": 15.78,
+        "blood_glucose_level": 85.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 1.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 29.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 37.04,
+        "blood_glucose_level": 200.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0243055559694767,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 49.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 22.49,
+        "blood_glucose_level": 200.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 1.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.018817204982042313,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 46.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 27.32,
+        "blood_glucose_level": 158.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 1.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 42.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 27.32,
+        "blood_glucose_level": 155.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.018817204982042313,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 66.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 33.47,
+        "blood_glucose_level": 130.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 1.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.24113473296165466,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 80.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 27.32,
+        "blood_glucose_level": 200.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.06576402485370636,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 26.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 22.01,
+        "blood_glucose_level": 80.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 1.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 56.0,
+        "hypertension": 0.0,
+        "heart_disease": 1.0,
+        "bmi": 31.54,
+        "blood_glucose_level": 158.0,
+        "gender_Female": 0.0,
+        "gender_Male": 1.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 1.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.008325171656906605,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 65.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 25.24,
+        "blood_glucose_level": 158.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 1.0,
+        "smoking_history_former": 0.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.0037429819349199533,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 60.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "bmi": 26.68,
+        "blood_glucose_level": 126.0,
+        "gender_Female": 1.0,
+        "gender_Male": 0.0,
+        "gender_Other": 0.0,
+        "smoking_history_No Info": 0.0,
+        "smoking_history_current": 0.0,
+        "smoking_history_ever": 0.0,
+        "smoking_history_former": 1.0,
+        "smoking_history_never": 0.0,
+        "smoking_history_not current": 0.0
+      },
+      "expected_probability": 0.07665746659040451,
+      "expected_band": "Low"
+    }
+  ],
+  "cvd": [
+    {
+      "features": {
+        "age": 58.0,
+        "sex": 1.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 143.0,
+        "diaBP": 104.0,
+        "BMI": 29.85,
+        "heartRate": 75.0,
+        "glucose": 87.0
+      },
+      "expected_probability": 0.2290445490457014,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 44.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 40.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 150.5,
+        "diaBP": 87.0,
+        "BMI": 21.44,
+        "heartRate": 75.0,
+        "glucose": 98.0
+      },
+      "expected_probability": 0.21381577242466593,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 55.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 161.0,
+        "diaBP": 85.0,
+        "BMI": 28.26,
+        "heartRate": 66.0,
+        "glucose": 63.0
+      },
+      "expected_probability": 0.16801235087522068,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 62.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 43.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 107.5,
+        "diaBP": 75.0,
+        "BMI": 26.21,
+        "heartRate": 80.0,
+        "glucose": 66.0
+      },
+      "expected_probability": 0.3440003916108347,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 49.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 20.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 172.0,
+        "diaBP": 105.0,
+        "BMI": 19.7,
+        "heartRate": 90.0,
+        "glucose": 77.0
+      },
+      "expected_probability": 0.2564312266733455,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 61.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 15.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 154.0,
+        "diaBP": 94.0,
+        "BMI": 22.91,
+        "heartRate": 70.0,
+        "glucose": 66.0
+      },
+      "expected_probability": 0.28896580468732247,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 66.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 175.0,
+        "diaBP": 94.0,
+        "BMI": 29.84,
+        "heartRate": 95.0,
+        "glucose": 67.0
+      },
+      "expected_probability": 0.3341387752524054,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 56.0,
+        "sex": 1.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 177.5,
+        "diaBP": 98.0,
+        "BMI": 29.44,
+        "heartRate": 82.0,
+        "glucose": 105.0
+      },
+      "expected_probability": 0.31612722802368926,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 40.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 30.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 104.0,
+        "diaBP": 76.0,
+        "BMI": 19.93,
+        "heartRate": 70.0,
+        "glucose": 62.0
+      },
+      "expected_probability": 0.05374516592420787,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 47.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 127.5,
+        "diaBP": 90.0,
+        "BMI": 24.63,
+        "heartRate": 110.0,
+        "glucose": 72.0
+      },
+      "expected_probability": 0.059736916128785074,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 43.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 15.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 120.0,
+        "diaBP": 78.0,
+        "BMI": 28.18,
+        "heartRate": 75.0,
+        "glucose": 106.0
+      },
+      "expected_probability": 0.07526196711486649,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 50.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 20.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 180.0,
+        "diaBP": 100.0,
+        "BMI": 25.9,
+        "heartRate": 92.0,
+        "glucose": 66.0
+      },
+      "expected_probability": 0.2816133035210044,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 56.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 9.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 142.0,
+        "diaBP": 84.0,
+        "BMI": 27.9,
+        "heartRate": 74.0,
+        "glucose": 95.0
+      },
+      "expected_probability": 0.20341332181973013,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 63.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 155.0,
+        "diaBP": 81.0,
+        "BMI": 31.71,
+        "heartRate": 64.0,
+        "glucose": 80.0
+      },
+      "expected_probability": 0.2675036112907599,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 38.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 20.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 133.0,
+        "diaBP": 92.0,
+        "BMI": 28.82,
+        "heartRate": 80.0,
+        "glucose": 63.0
+      },
+      "expected_probability": 0.09262529348369328,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 46.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 18.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 131.0,
+        "diaBP": 84.0,
+        "BMI": 18.28,
+        "heartRate": 75.0,
+        "glucose": 68.0
+      },
+      "expected_probability": 0.08604735636216304,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 63.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 117.5,
+        "diaBP": 75.0,
+        "BMI": 25.88,
+        "heartRate": 75.0,
+        "glucose": 91.0
+      },
+      "expected_probability": 0.16604094653143509,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 45.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 180.0,
+        "diaBP": 99.0,
+        "BMI": 45.79,
+        "heartRate": 110.0,
+        "glucose": 78.0
+      },
+      "expected_probability": 0.12614551185281025,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 42.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 118.5,
+        "diaBP": 80.5,
+        "BMI": 32.36,
+        "heartRate": 95.0,
+        "glucose": 75.0
+      },
+      "expected_probability": 0.04212131213970661,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 40.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 30.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 128.0,
+        "diaBP": 83.0,
+        "BMI": 24.71,
+        "heartRate": 69.0,
+        "glucose": 60.0
+      },
+      "expected_probability": 0.10000854550617344,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 47.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 20.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 120.0,
+        "diaBP": 77.5,
+        "BMI": 23.26,
+        "heartRate": 85.0,
+        "glucose": 78.0
+      },
+      "expected_probability": 0.08828878470210538,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 52.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 15.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 124.0,
+        "diaBP": 78.0,
+        "BMI": 26.03,
+        "heartRate": 75.0,
+        "glucose": 82.0
+      },
+      "expected_probability": 0.12179517617130162,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 34.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 25.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 119.0,
+        "diaBP": 77.0,
+        "BMI": 29.04,
+        "heartRate": 63.0,
+        "glucose": 80.0
+      },
+      "expected_probability": 0.0636843006195563,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 50.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 130.5,
+        "diaBP": 98.0,
+        "BMI": 24.94,
+        "heartRate": 68.0,
+        "glucose": 100.0
+      },
+      "expected_probability": 0.1106438648507415,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 42.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 118.5,
+        "diaBP": 72.0,
+        "BMI": 21.99,
+        "heartRate": 72.0,
+        "glucose": 78.0
+      },
+      "expected_probability": 0.04064933995682732,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 58.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 20.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 143.0,
+        "diaBP": 98.0,
+        "BMI": 29.01,
+        "heartRate": 90.0,
+        "glucose": 68.0
+      },
+      "expected_probability": 0.3190206858026594,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 64.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 30.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 136.5,
+        "diaBP": 85.0,
+        "BMI": 26.42,
+        "heartRate": 70.0,
+        "glucose": 77.0
+      },
+      "expected_probability": 0.33589757502349316,
+      "expected_band": "High"
+    },
+    {
+      "features": {
+        "age": 58.0,
+        "sex": 0.0,
+        "currentSmoker": 0.0,
+        "cigsPerDay": 0.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 1.0,
+        "diabetes": 0.0,
+        "sysBP": 177.0,
+        "diaBP": 97.0,
+        "BMI": 28.4,
+        "heartRate": 86.0,
+        "glucose": 73.0
+      },
+      "expected_probability": 0.2367089311828421,
+      "expected_band": "Medium"
+    },
+    {
+      "features": {
+        "age": 41.0,
+        "sex": 0.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 3.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 119.0,
+        "diaBP": 73.0,
+        "BMI": 24.22,
+        "heartRate": 72.0,
+        "glucose": 77.0
+      },
+      "expected_probability": 0.043552763651305754,
+      "expected_band": "Low"
+    },
+    {
+      "features": {
+        "age": 38.0,
+        "sex": 1.0,
+        "currentSmoker": 1.0,
+        "cigsPerDay": 20.0,
+        "BPMeds": 0.0,
+        "prevalentHyp": 0.0,
+        "diabetes": 0.0,
+        "sysBP": 107.0,
+        "diaBP": 73.0,
+        "BMI": 23.01,
+        "heartRate": 65.0,
+        "glucose": 78.0
+      },
+      "expected_probability": 0.06174444036773161,
+      "expected_band": "Low"
+    }
+  ]
+}

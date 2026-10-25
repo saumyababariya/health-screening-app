@@ -18,7 +18,7 @@ import {
   updateScreening,
   sanitizeScreeningPayload
 } from './storage.js';
-import { uploadScreening } from './api.js';
+import { uploadScreening, createPatient, getPatient, predictScreening } from './api.js';
 import { getCurrentUser, getAuthToken, isAuthenticated } from './auth.js';
 
 // Configuration
@@ -33,6 +33,7 @@ let isSyncRunning = false;
 const inFlightIds = new Set();
 let onlineListener = null;
 let isInitialized = false;
+let pendingSyncOptions = null;
 
 // Observers / Listeners for UI state updates
 const subscribers = new Set();
@@ -80,22 +81,56 @@ export function subscribeSyncStatus(callback) {
  */
 export function isRecordEligible(record, forceRetryFailed = false) {
   if (!record || !record.id) return false;
+  // If the record is currently in-flight in the active sync loop, protect it from interference
   if (inFlightIds.has(record.id)) return false;
 
   const status = record.queue_status || record.syncStatus;
+
+  // Stale 'syncing' records: recover records stranded in 'syncing' from interrupted sessions
+  if (status === 'syncing') {
+    return true;
+  }
 
   // Newly queued pending records are always eligible
   if (status === 'pending') {
     return true;
   }
 
-  // Already synced records are never re-synced
+  // Synced records: eligible ONLY if they have confirmed server_screening_id but lack authoritative prediction
   if (status === 'synced') {
+    const hasServerScreening = Boolean(record.server_screening_id);
+    const lacksAuthoritative = !record.prediction ||
+      record.prediction_source === 'edge' ||
+      record.prediction?.meta?.source === 'edge';
+    if (hasServerScreening && lacksAuthoritative && (forceRetryFailed || isAuthenticated())) {
+      return true;
+    }
     return false;
   }
 
-  // Non-retryable validation or auth errors cannot be retried without user correction
-  if (status === 'validation_error' || status === 'auth_error' || record.retryable === false) {
+  // Auth errors: only retry after authentication is valid
+  if (status === 'auth_error') {
+    if (isAuthenticated() && forceRetryFailed) {
+      return true;
+    }
+    return false;
+  }
+
+  // Validation errors: do not blindly retry permanent validation errors;
+  // re-evaluate them after the patient-ID resolution fix and retry only if the underlying issue is recoverable
+  if (status === 'validation_error') {
+    if (forceRetryFailed) {
+      const isRecoverablePatientIssue = !record.server_patient_id ||
+        (typeof record.last_error === 'string' && /patient/i.test(record.last_error));
+      if (isRecoverablePatientIssue) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Permanent non-retryable records (unless force-retried and recoverable)
+  if (record.retryable === false && !forceRetryFailed) {
     return false;
   }
 
@@ -144,12 +179,18 @@ export function computeBackoffDelay(retryCount = 0) {
 export async function syncPendingScreenings(options = {}) {
   const { forceRetryFailed = false } = options;
 
-  // 1. Prevent concurrent sync executions
+  // 1. Prevent concurrent sync executions while queueing triggers to preserve retry opportunities
   if (isSyncRunning) {
-    console.log('[SyncService] Sync already in progress, skipping concurrent invocation.');
+    console.log('[SyncService] Sync already in progress, queuing follow-up execution.');
+    if (!pendingSyncOptions) {
+      pendingSyncOptions = { forceRetryFailed: false };
+    }
+    if (options.forceRetryFailed) {
+      pendingSyncOptions.forceRetryFailed = true;
+    }
     return {
       status: 'in_progress',
-      message: 'Sync already running',
+      message: 'Sync already running (follow-up queued)',
       syncedCount: 0,
       failedCount: 0
     };
@@ -221,18 +262,144 @@ export async function syncPendingScreenings(options = {}) {
           patientId: record.patient_id
         });
 
-        // Canonical payload extraction with strict privacy filtering
-        const payload = sanitizeScreeningPayload(record.payload || record);
+        // -------------------------------------------------------------------
+        // 1. Resolve Patient on Server (Idempotent Pre-Sync Resolution)
+        // -------------------------------------------------------------------
+        // Requirements:
+        // - If the queued record already has a confirmed server_patient_id, reuse it.
+        // - Otherwise, verify if candidate ID already exists on the server via GET /api/patients/{id}.
+        // - If candidate ID does not exist on server (404), create patient via POST /api/patients.
+        // - Immediately persist server_patient_id in IndexedDB before uploading the screening,
+        //   so any subsequent failure/retry never creates duplicate patients.
+        //
+        // LIMITATION NOTE (API Idempotency):
+        // The backend POST /api/patients generates a random PID (P-XXXX) and does not support
+        // client-supplied idempotency keys. If a network failure drops the connection after the server
+        // commits the patient but before the response is returned to the client, the orphaned ID cannot
+        // be discovered by lookup without an external unique constraint. Once the response is received,
+        // persisting server_patient_id to IndexedDB guarantees no duplicates on subsequent screening retries.
+        // -------------------------------------------------------------------
+        let confirmedPatientId = record.server_patient_id || null;
 
-        // Upload to FastAPI POST /api/screenings
-        const response = await uploadScreening(payload, token);
+        if (!confirmedPatientId) {
+          const candidateId = record.patient_id || record.patientId;
+          if (candidateId) {
+            try {
+              const existing = await getPatient(candidateId, token);
+              if (existing && existing.patient_id) {
+                confirmedPatientId = existing.patient_id;
+              }
+            } catch (lookupErr) {
+              if (lookupErr.status === 404) {
+                // Expected: candidateId is a local/mock ID (e.g. 'P-1001') not yet on backend
+                confirmedPatientId = null;
+              } else {
+                // Auth error (401/403) or network/server failure: rethrow so error handler classifies it
+                throw lookupErr;
+              }
+            }
+          }
 
-        // Confirmed Success: Update record status to 'synced'
+          if (!confirmedPatientId) {
+            const patientData = {
+              name: record.patientName || record.name || record.payload?.patientName || 'Demo Patient',
+              age: record.age != null ? Number(record.age) : (record.payload?.age != null ? Number(record.payload.age) : null),
+              gender: record.gender || record.payload?.gender || 'female'
+            };
+
+            const created = await createPatient(patientData, token);
+            if (!created || !created.patient_id) {
+              throw new Error('Server returned an invalid patient response during creation');
+            }
+            confirmedPatientId = created.patient_id;
+          }
+
+          // Persist the confirmed server patient ID to IndexedDB BEFORE attempting screening upload.
+          // This guarantees retry safety: if the screening upload fails or disconnects,
+          // the retry cycle already has server_patient_id and will NEVER call createPatient again!
+          await updateScreening(record.id, {
+            server_patient_id: confirmedPatientId,
+            patient_id: confirmedPatientId,
+            patientId: confirmedPatientId,
+            payload: {
+              ...(record.payload || {}),
+              patient_id: confirmedPatientId,
+              patientId: confirmedPatientId
+            }
+          });
+
+          record.server_patient_id = confirmedPatientId;
+          record.patient_id = confirmedPatientId;
+          record.patientId = confirmedPatientId;
+        }
+
+        // -------------------------------------------------------------------
+        // 2. Resolve Screening on Server (Prevent Duplicate Screenings on Retry)
+        // -------------------------------------------------------------------
+        // If the record already has a confirmed server_screening_id (e.g. from a prior
+        // partial sync attempt where screening succeeded but prediction timed out),
+        // reuse it directly and do NOT call uploadScreening again.
+        let confirmedScreeningId = record.server_screening_id || null;
+
+        if (!confirmedScreeningId) {
+          // Canonical payload extraction with confirmed server patient ID
+          const basePayload = record.payload || record;
+          const payload = sanitizeScreeningPayload({
+            ...basePayload,
+            patient_id: confirmedPatientId,
+            patientId: confirmedPatientId
+          });
+
+          // Upload to FastAPI POST /api/screenings with confirmed server patient ID
+          const response = await uploadScreening(payload, token);
+          confirmedScreeningId = response?.screening_id || null;
+
+          if (!confirmedScreeningId) {
+            throw new Error('Server returned an invalid screening response');
+          }
+
+          // Immediately persist server_screening_id in IndexedDB.
+          // This guarantees retry safety: if the subsequent prediction call fails,
+          // the retry cycle reuses confirmedScreeningId without uploading a duplicate screening!
+          await updateScreening(record.id, {
+            server_screening_id: confirmedScreeningId,
+            server_patient_id: confirmedPatientId,
+            patient_id: confirmedPatientId,
+            patientId: confirmedPatientId
+          });
+          record.server_screening_id = confirmedScreeningId;
+        }
+
+        // -------------------------------------------------------------------
+        // 3. Compute Authoritative Server Prediction (POST /api/screenings/:id/predict)
+        // -------------------------------------------------------------------
+        // For adult patients (age >= 18), call the real prediction endpoint using
+        // the confirmed server screening ID and the user's valid login token.
+        const ageNum = record.age != null ? Number(record.age) : (record.payload?.age != null ? Number(record.payload.age) : null);
+        const isPredictionEligible = record.prediction_eligible !== false && (ageNum === null || ageNum >= 18);
+
+        let predictionResult = null;
+        if (isPredictionEligible) {
+          predictionResult = await predictScreening(confirmedScreeningId, token);
+          if (predictionResult && predictionResult.meta) {
+            predictionResult.meta.source = 'server';
+            predictionResult.meta.screeningId = confirmedScreeningId;
+          }
+        }
+
+        // -------------------------------------------------------------------
+        // 4. Confirmed Complete Sync: Update record status to 'synced'
+        // -------------------------------------------------------------------
         const updated = await updateScreening(record.id, {
           queue_status: 'synced',
           syncStatus: 'synced',
           synced_at: new Date().toISOString(),
-          server_screening_id: response?.screening_id || null,
+          server_screening_id: confirmedScreeningId,
+          server_patient_id: confirmedPatientId,
+          patient_id: confirmedPatientId,
+          patientId: confirmedPatientId,
+          prediction: predictionResult,
+          prediction_source: predictionResult ? 'server' : null,
           last_error: null,
           retryable: false
         });
@@ -241,11 +408,13 @@ export async function syncPendingScreenings(options = {}) {
         notifySubscribers({
           type: 'record_synced',
           recordId: record.id,
-          patientId: record.patient_id,
-          response
+          patientId: confirmedPatientId,
+          screeningId: confirmedScreeningId,
+          prediction: predictionResult,
+          response: { screening_id: confirmedScreeningId }
         });
 
-        console.log(`[SyncService] Record ${record.id} synced successfully (Server SID: ${response?.screening_id}).`);
+        console.log(`[SyncService] Record ${record.id} synced successfully (Patient: ${confirmedPatientId}, Server SID: ${confirmedScreeningId}, ML Prediction: ${predictionResult ? 'authoritative' : 'skipped-pediatric'}).`);
       } catch (err) {
         summary.failedCount++;
         const currentRetry = (record.retry_count || 0) + 1;
@@ -316,6 +485,17 @@ export async function syncPendingScreenings(options = {}) {
   } finally {
     isSyncRunning = false;
     notifySubscribers({ type: 'sync_complete', summary });
+
+    // Execute queued follow-up sync if requested during active run
+    if (pendingSyncOptions) {
+      const nextOpts = pendingSyncOptions;
+      pendingSyncOptions = null;
+      setTimeout(() => {
+        syncPendingScreenings(nextOpts).catch((err) => {
+          console.warn('[SyncService] Follow-up queued sync error:', err);
+        });
+      }, 50);
+    }
   }
 }
 
@@ -344,8 +524,8 @@ export function initSyncQueue() {
   }
 
   onlineListener = () => {
-    console.log('[SyncService] Browser transitioned online. Initiating auto-sync...');
-    syncPendingScreenings().catch((err) => {
+    console.log('[SyncService] Browser transitioned online. Initiating auto-sync with retry...');
+    syncPendingScreenings({ forceRetryFailed: true }).catch((err) => {
       console.warn('[SyncService] Auto-sync on online event encountered an error:', err);
     });
   };
@@ -357,7 +537,7 @@ export function initSyncQueue() {
   if (navigator.onLine && isAuthenticated()) {
     // Non-blocking timeout so app initialization completes first
     setTimeout(() => {
-      syncPendingScreenings().catch((err) => {
+      syncPendingScreenings({ forceRetryFailed: true }).catch((err) => {
         console.warn('[SyncService] Startup sync encountered an error:', err);
       });
     }, 500);
@@ -376,6 +556,7 @@ export function stopSyncQueue() {
   }
   isInitialized = false;
   isSyncRunning = false;
+  pendingSyncOptions = null;
   inFlightIds.clear();
 }
 

@@ -31,7 +31,9 @@ import {
   getPatientHistory, 
   addPatientVisit 
 } from '../services/patientHistory';
-import { getFakeRiskResults } from '../data/fakeRiskData';
+import { evaluateEdgeRisk } from '../services/edgeScorer.js';
+import { syncPendingScreenings } from '../services/syncService.js';
+import { isAuthenticated } from '../services/auth.js';
 import './ScreeningForm.css';
 
 const ScreeningForm = () => {
@@ -395,15 +397,24 @@ const ScreeningForm = () => {
         prediction_eligible: isAdult
       };
 
-      // 1. Calculate risk results for adults only (Requirement 6: do not generate ML predictions for under-18)
-      const fakeRisks = isAdult ? getFakeRiskResults(screeningRecord) : null;
+      // 1. Calculate provisional risk results for adults using client-side edge models (offline capable)
+      const edgeRisks = isAdult ? evaluateEdgeRisk(screeningRecord) : null;
+      screeningRecord.prediction = edgeRisks;
+      screeningRecord.prediction_source = edgeRisks ? 'edge' : null;
       
       // 2. Append new visit to longitudinal patient history
-      addPatientVisit(pId, screeningRecord, fakeRisks);
+      addPatientVisit(pId, screeningRecord, edgeRisks);
 
       // 3. Save to durable offline IndexedDB queue
       const record = await saveOfflinePatient(screeningRecord);
       notifySyncQueueUpdated({ type: 'record_enqueued', patientId: record.patient_id });
+
+      // 4. If online and authenticated, trigger background sync immediately
+      if (typeof navigator !== 'undefined' && navigator.onLine && isAuthenticated()) {
+        syncPendingScreenings().catch((err) => {
+          console.warn('[ScreeningForm] Immediate background sync warning:', err);
+        });
+      }
 
       if (!isAdult) {
         setSubmitStatus('underage_referral');
@@ -422,7 +433,7 @@ const ScreeningForm = () => {
           age: record.age,
           gender: record.gender
         });
-        navigate('/result', { state: { patientData: record } });
+        navigate('/result', { state: { patientData: record, recordId: record.id } });
       }
     }
   };

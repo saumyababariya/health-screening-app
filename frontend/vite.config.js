@@ -87,6 +87,14 @@ function pwaAppShellPlugin() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    host: true,
+    port: 5173
+  },
+  preview: {
+    host: true,
+    port: 4173
+  },
   plugins: [
     react(),
     pwaAppShellPlugin()

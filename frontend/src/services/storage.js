@@ -100,6 +100,10 @@ export const buildQueueRecord = (data = {}, presetId = null) => {
     // Primary storage fields
     id,
     patient_id: payload.patient_id,
+    server_patient_id: data.server_patient_id || data.serverPatientId || null,
+    server_screening_id: data.server_screening_id || data.serverScreeningId || null,
+    prediction: data.prediction || null,
+    prediction_source: data.prediction_source || null,
     queue_status: queueStatus,
     created_at: nowIso,
     retry_count: retryCount,

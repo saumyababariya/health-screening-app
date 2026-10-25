@@ -129,10 +129,54 @@ export async function getPatient(patientId, token = null) {
   return await response.json();
 }
 
+/**
+ * Calls FastAPI POST /api/screenings/{screening_id}/predict.
+ * Computes authoritative ML + rule-based risk assessments on the backend.
+ * @param {string} screeningId Server screening identifier (e.g. 'S-1234')
+ * @param {string} [token] Bearer JWT authentication token
+ * @returns {Promise<Object>} Response with hypertension, diabetes, cvd cards and meta
+ */
+export async function predictScreening(screeningId, token = null) {
+  const headers = {
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/screenings/${encodeURIComponent(screeningId)}/predict`, {
+    method: 'POST',
+    headers
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = { detail: await response.text() };
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : (typeof data.detail === 'object' ? JSON.stringify(data.detail) : `HTTP ${response.status} Error`)
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
 export const api = {
   uploadScreening,
   createPatient,
   getPatient,
+  predictScreening,
   API_BASE_URL
 };
 

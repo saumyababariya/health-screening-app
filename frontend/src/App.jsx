@@ -8,6 +8,7 @@ import ScreeningForm from './pages/ScreeningForm';
 import ScreeningResult from './pages/ScreeningResult';
 import Dashboard from './pages/Dashboard';
 import { ROLES } from './services/auth';
+import { initSyncQueue } from './services/syncService.js';
 
 function App() {
   const [theme, setTheme] = React.useState(() => {
@@ -18,6 +19,13 @@ function App() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('health_screening_theme', theme);
   }, [theme]);
+
+  React.useEffect(() => {
+    const cleanup = initSyncQueue();
+    return () => {
+      cleanup();
+    };
+  }, []);
 
   const toggleTheme = () => {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');

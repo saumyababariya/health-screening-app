@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   CheckCircle2, 
@@ -6,7 +5,6 @@ import {
   AlertCircle, 
   ArrowLeft, 
   RotateCcw, 
-  LayoutDashboard, 
   User, 
   Calendar,
   FileCheck
@@ -22,12 +20,12 @@ const ScreeningResult = () => {
   const fakeRiskResults = getFakeRiskResults(patientData);
 
   const patientMeta = {
-    patientId: patientData?.patientId || `P-${Math.floor(1000 + Math.random() * 9000)}`,
+    patientId: patientData?.patient_id || patientData?.patientId || 'P-1001',
     age: patientData?.age || 58,
     gender: patientData?.gender ? patientData.gender.charAt(0).toUpperCase() + patientData.gender.slice(1) : "Male",
-    date: patientData?.timestamp 
-      ? new Date(patientData.timestamp).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-      : "Sep 02, 2026",
+    date: patientData?.submittedAt || patientData?.timestamp 
+      ? new Date(patientData.submittedAt || patientData.timestamp).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+      : "Today",
     overallStatus: "High Risk"
   };
 
@@ -97,14 +95,14 @@ const ScreeningResult = () => {
             <div><strong>Age / Gender:</strong> {patientData.age} Yrs ({patientData.gender})</div>
             <div><strong>Height / Weight:</strong> {patientData.height} cm / {patientData.weight} kg</div>
             <div><strong>Calculated BMI:</strong> {patientData.bmi || 'N/A'}</div>
-            <div><strong>Blood Pressure:</strong> {patientData.sys_bp}/{patientData.dia_bp} mmHg</div>
-            <div><strong>Blood Glucose:</strong> {patientData.glucose} mg/dL</div>
-            <div><strong>Waist Size:</strong> {patientData.waist} cm</div>
-            <div><strong>Smoking / Alcohol:</strong> {patientData.smoking_history || patientData.tobacco} / {patientData.alcohol}</div>
-            <div><strong>Activity Level:</strong> {patientData.activity}</div>
-            {patientData.symptoms && patientData.symptoms.length > 0 && (
+            <div><strong>Blood Pressure:</strong> {patientData.systolic_bp ?? patientData.sys_bp}/{patientData.diastolic_bp ?? patientData.dia_bp} mmHg</div>
+            <div><strong>Blood Glucose:</strong> {patientData.blood_glucose ?? patientData.glucose} mg/dL</div>
+            <div><strong>Waist Size:</strong> {patientData.waist_circumference ?? patientData.waist} cm</div>
+            <div><strong>Smoking / Alcohol:</strong> {patientData.smoking_history || patientData.tobacco} / {patientData.alcohol_use ?? patientData.alcohol}</div>
+            <div><strong>Activity Level:</strong> {patientData.physical_activity ?? patientData.activity}</div>
+            {(patientData.symptoms || (patientData.symptomsList && patientData.symptomsList.length > 0)) && (
               <div style={{ gridColumn: '1 / -1' }}>
-                <strong>Symptoms:</strong> {patientData.symptoms.join(', ')}
+                <strong>Symptoms:</strong> {Array.isArray(patientData.symptoms) ? patientData.symptoms.join(', ') : (patientData.symptoms || patientData.symptomsList?.join(', '))}
               </div>
             )}
             {patientData.notes && (

@@ -93,6 +93,7 @@ export const verifyMockAadhaar = async (aadhaarInput) => {
 
   // 3. Demo Mock Identity Mapping
   const demoRegistry = {
+    '123456781364': { patientId: 'P-1364', name: 'Test Patient Week7', age: 45, gender: 'female' },
     '123456789012': { patientId: 'P-1001', name: 'Demo Patient', age: 45, gender: 'female' },
     '999988887777': { patientId: 'P-1044', name: 'Sunita Sharma', age: 52, gender: 'female' },
     '111122223333': { patientId: 'P-1081', name: 'Ramesh Kumar', age: 38, gender: 'male' }

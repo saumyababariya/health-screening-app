@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "test": "node test/test_storage.js && node test/test_sync.js && node test/test_connectivity_and_count.js && node test/test_sw_precache.js",
     "preview": "vite preview"
   },
   "dependencies": {
+    "dexie": "^4.4.6",
     "lucide-react": "^1.39.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -23,6 +25,7 @@
     "eslint": "^10.9.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.4",
+    "fake-indexeddb": "^6.2.6",
     "globals": "^17.11.0",
     "vite": "^8.2.2"
   }

@@ -158,6 +158,15 @@
   }
 }
 
+@media (min-width: 768px) {
+  .intake-grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .intake-grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 .intake-field {
   display: flex;
   flex-direction: column;

@@ -18,7 +18,8 @@ import {
   Loader2,
   FileClock,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Info
 } from 'lucide-react';
 import { saveOfflinePatient } from '../services/storage';
 import { notifySyncQueueUpdated } from '../services/syncService.js';
@@ -519,6 +520,12 @@ const ScreeningForm = () => {
         </div>
       )}
 
+      {/* Clinical Risk Screening Disclaimer */}
+      <div className="clinical-screening-disclaimer">
+        <Info size={18} className="disclaimer-icon" />
+        <span>This is a risk-screening aid, not a diagnosis. Results must be confirmed by a doctor with clinical testing.</span>
+      </div>
+
       <form onSubmit={handleSubmit} noValidate>
         {/* Section 1: Patient Information */}
         <section className="intake-card">
@@ -1013,7 +1020,7 @@ const ScreeningForm = () => {
             </div>
             <div className="intake-field" style={{ gridColumn: '1 / -1' }}>
               <label className="intake-label" htmlFor="blood_glucose">
-                Blood Glucose <span className="intake-unit">(mg/dL)</span>
+                Random Blood Glucose (RBS) <span className="intake-unit">(mg/dL)</span>
               </label>
               <input
                 type="number"
@@ -1024,6 +1031,9 @@ const ScreeningForm = () => {
                 className={`intake-input ${errors.blood_glucose ? 'intake-input-error' : ''}`}
                 placeholder="e.g., 110"
               />
+              <span className="intake-field-helper">
+                Capillary glucometer reading taken at any time, regardless of when the patient last ate. Do not enter a fasting-only, 2-hour post-meal or glucose-tolerance test result.
+              </span>
               {errors.blood_glucose && (
                 <span className="intake-error-message">
                   <AlertCircle size={14} /> {errors.blood_glucose}

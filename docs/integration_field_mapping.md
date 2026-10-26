@@ -15,7 +15,7 @@ case-insensitively after trimming.
 | `smoking_history` | `smoking_history`, `currentSmoker` | `never`/`former`/`current` as is; `no_info` / `no info` → "No Info". `currentSmoker` = 1 only for `current` | null/blank → "No Info" plus an assumption entry. Any other text → `invalid_values` |
 | `systolic_bp` (mmHg) | `sysBP` | as is | **missing field** |
 | `diastolic_bp` (mmHg) | `diaBP` | as is | **missing field** |
-| `blood_glucose` (mg/dL) | `blood_glucose_level` and `glucose` | as is (same value feeds both models) | **missing field** |
+| `blood_glucose` (mg/dL) | `blood_glucose_level` and `glucose` | as is (Random Blood Glucose / RBS; same value feeds both models) | **missing field** |
 | `bmi` (kg/m²) | `bmi`, `BMI` | as is | computed from `height` (cm) and `weight` (kg): `round(kg / (cm/100)², 1)`, reported as `bmi_computed`. If that is not possible → **missing field** `bmi` |
 | `on_bp_medication` (yes/no) | `BPMeds` | yes→1, no→0 | null → 0 plus an assumption entry |
 | `prev_cvd` (yes/no) | `heart_disease` | yes→1, no→0 | null → 0 plus an assumption entry |
@@ -90,9 +90,12 @@ prior diagnosis. This screening result is not a diagnosis. Refer for clinical ma
 1. Add **`heart_rate`** (bpm, number) and **`cigarettes_per_day`** (number, shown only when smoking is "current") to the
    form, the `ScreeningBase` schema, the `Screening` model and the database. Use exactly these attribute names: the
    adapter already reads them and stops using the fallbacks as soon as values arrive.
-2. State whether `blood_glucose` is **fasting or random** glucose (and label the form field). Our training data does not
-   say how its glucose values were measured (the error analysis also notes the diabetes label may be HbA1c-based, which is
-   unconfirmed), so the field's definition decides how far the number can be trusted.
+2. **Resolved (Clinical Confirmation)**: The clinical advisor and project owner confirmed that `blood_glucose`
+   is operationally defined as **Random Blood Glucose (RBS)** (capillary blood tested via glucometer regardless of when
+   the patient last ate). The intake form field label is `Random Blood Glucose (RBS) (mg/dL)` with the helper note:
+   `Capillary glucometer reading taken at any time, regardless of when the patient last ate. Do not enter a fasting-only, 2-hour post-meal or glucose-tolerance test result.`
+   Both the intake form and result page display the clinical disclaimer:
+   `This is a risk-screening aid, not a diagnosis. Results must be confirmed by a doctor with clinical testing.`
 3. Render a **null probability as "rule-based"**, not "null%". Cards now carry `method` (`"rule"` or `"model"`) and
    `probabilityLabel` (`"<1%"`, `">99%"`, `"23%"`, or null): show `probabilityLabel` instead of formatting
    `probability` yourself, because the calibrated models can output exactly 0% and 100%.

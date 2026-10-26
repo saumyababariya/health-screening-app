@@ -9,7 +9,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "sync:edge": "node scripts/sync-edge.js",
-    "test": "node test/test_storage.js && node test/test_sync.js && node test/test_connectivity_and_count.js && node test/test_sw_precache.js && node test/test_edge_parity.js",
+    "test": "node test/test_storage.js && node test/test_sync.js && node test/test_connectivity_and_count.js && node test/test_sw_precache.js && node test/test_edge_parity.js && node test/test_rbs_wording.js",
     "preview": "vite preview"
   },
   "dependencies": {

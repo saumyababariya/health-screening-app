@@ -390,6 +390,12 @@ const ScreeningResult = () => {
         </div>
       </header>
 
+      {/* Clinical Risk Screening Disclaimer */}
+      <div className="clinical-screening-disclaimer animate-fade-in">
+        <Info size={18} className="disclaimer-icon" />
+        <span>This is a risk-screening aid, not a diagnosis. Results must be confirmed by a doctor with clinical testing.</span>
+      </div>
+
       {/* Sync Status Progress Banner (if syncing or provisional) */}
       {!isAuthoritative && (
         <div className="result-provisional-banner animate-fade-in">
@@ -465,7 +471,7 @@ const ScreeningResult = () => {
             <div><strong>Height / Weight:</strong> {patientData.height || '—'} cm / {patientData.weight || '—'} kg</div>
             <div><strong>Calculated BMI:</strong> {patientData.bmi || 'N/A'}</div>
             <div><strong>Blood Pressure:</strong> {patientData.systolic_bp ?? patientData.sys_bp ?? '—'}/{patientData.diastolic_bp ?? patientData.dia_bp ?? '—'} mmHg</div>
-            <div><strong>Blood Glucose:</strong> {patientData.blood_glucose ?? patientData.glucose ?? '—'} mg/dL</div>
+            <div><strong>Random Blood Glucose (RBS):</strong> {patientData.blood_glucose ?? patientData.glucose ?? '—'} mg/dL</div>
             <div><strong>Waist Size:</strong> {patientData.waist_circumference ?? patientData.waist ?? '—'} cm</div>
             <div><strong>Smoking History:</strong> {patientData.smoking_history || patientData.tobacco || 'never'}</div>
             <div><strong>Alcohol Use:</strong> {patientData.alcohol_use ?? patientData.alcohol ?? 'never'}</div>

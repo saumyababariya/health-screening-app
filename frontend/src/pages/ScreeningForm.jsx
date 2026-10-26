@@ -418,20 +418,20 @@ const ScreeningForm = () => {
 
       if (!isAdult) {
         setSubmitStatus('underage_referral');
-        console.log('Submitted Pediatric Data (Saved to Offline Queue & History without ML predictions):', {
+        console.log('[ScreeningForm] Submitted pediatric screening (saved to offline queue & history without ML predictions):', {
+          recordId: record.id,
           patientId: record.patient_id,
-          patientName: record.patientName,
-          age: record.age,
-          gender: record.gender
+          isAdult: false,
+          queueStatus: record.queue_status
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         setSubmitStatus('success');
-        console.log('Submitted Adult Intake Form Data (Saved to Offline Queue & History):', {
+        console.log('[ScreeningForm] Submitted adult screening (saved to offline queue & history):', {
+          recordId: record.id,
           patientId: record.patient_id,
-          patientName: record.patientName,
-          age: record.age,
-          gender: record.gender
+          isAdult: true,
+          queueStatus: record.queue_status
         });
         navigate('/result', { state: { patientData: record, recordId: record.id } });
       }

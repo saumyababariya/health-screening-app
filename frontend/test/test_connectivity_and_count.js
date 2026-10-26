@@ -78,8 +78,30 @@ async function runConnectivityAndCountTests() {
     }
   }
 
-  // Setup: Log in as ASHA worker
-  login('asha001', 'asha123');
+  // Mock fetch for auth
+  globalThis.fetch = async (url) => {
+    if (url.includes('/api/auth/login')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json' },
+        json: async () => ({
+          access_token: 'fake-test-token-connectivity-suite',
+          token_type: 'bearer',
+          user: {
+            user_id: 'ASHA001',
+            name: 'Demo ASHA Worker',
+            username: 'asha001',
+            role: 'ASHA'
+          }
+        })
+      };
+    }
+    throw new Error('Server returned an invalid patient response during creation');
+  };
+
+  // Setup: Log in as ASHA worker via mock backend response
+  await login('asha001', 'mock_test_password');
 
   // Test 1: Connectivity indicator initialization and event changes
   await test('Online/offline connectivity indicator initialization and event transitions', async () => {

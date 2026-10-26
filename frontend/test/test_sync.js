@@ -119,17 +119,34 @@ async function runSyncTests() {
     }
   }
 
-  // Setup: Log in as ASHA worker
-  login('asha001', 'asha123');
-
   // Helper to create mock fetch responses
   let mockFetchHandler = null;
   globalThis.fetch = async (url, options = {}) => {
     if (mockFetchHandler) {
       return await mockFetchHandler(url, options);
     }
-    throw new Error('Unhandled fetch call');
+    if (url.includes('/api/auth/login')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json' },
+        json: async () => ({
+          access_token: 'fake-unit-test-token-not-a-server-jwt',
+          token_type: 'bearer',
+          user: {
+            user_id: 'ASHA001',
+            name: 'Demo ASHA Worker',
+            username: 'asha001',
+            role: 'ASHA'
+          }
+        })
+      };
+    }
+    throw new Error(`Unhandled fetch call: ${options.method || 'GET'} ${url}`);
   };
+
+  // Setup: Log in as ASHA worker via mock backend response
+  await login('asha001', 'mock_test_password');
 
   // Test 1: Bounded exponential backoff computation
   await test('Bounded exponential backoff delay calculation', async () => {
@@ -211,7 +228,7 @@ async function runSyncTests() {
     assert.strictEqual(res.syncedCount, 1);
     assert.strictEqual(res.failedCount, 0);
 
-    assert.ok(authHeader && authHeader.startsWith('Bearer eyJ'), 'Bearer token attached from auth session');
+    assert.ok(authHeader && authHeader.startsWith('Bearer fake-unit-test-token'), 'Bearer token attached from auth session');
     assert.strictEqual(uploadedPayload.patient_id, 'P-1001');
     assert.strictEqual(uploadedPayload.systolic_bp, 130);
     assert.strictEqual(predictionCalled, true, 'Prediction endpoint invoked following screening upload');
@@ -793,7 +810,7 @@ async function runSyncTests() {
     assert.strictEqual(res.syncedCount, 1);
     assert.strictEqual(screeningUploaded, true, 'Screening uploaded');
     assert.strictEqual(predictionCalled, true, 'Prediction endpoint called');
-    assert.ok(predictAuthHeader && predictAuthHeader.startsWith('Bearer eyJ'), 'JWT token passed to prediction API');
+    assert.ok(predictAuthHeader && predictAuthHeader.startsWith('Bearer fake-unit-test-token'), 'JWT token passed to prediction API');
 
     const syncedRecord = await getScreeningById(created.id);
     assert.strictEqual(syncedRecord.queue_status, 'synced');

@@ -1,17 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { 
   Users, 
   AlertTriangle, 
   TrendingUp, 
-  CheckCircle2, 
-  AlertCircle, 
-  ArrowLeft, 
-  ShieldCheck, 
-  Activity, 
-  Building2, 
-  Calendar, 
-  Filter,
+  CheckCircle2,
+  AlertCircle,
+  ShieldCheck,
+  Activity,
   RefreshCw,
   Clock,
   UserCheck

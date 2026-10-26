@@ -47,7 +47,9 @@ export async function cleanUnsafeDevCacheEntries() {
                   isUnsafe = true;
                 }
               }
-            } catch (e) {}
+            } catch {
+              // Ignore inspect error
+            }
           }
 
           if (isUnsafe) {
@@ -57,7 +59,7 @@ export async function cleanUnsafeDevCacheEntries() {
         }
       }
     }
-  } catch (e) {
+  } catch {
     // Non-fatal cleanup warning
   }
 }

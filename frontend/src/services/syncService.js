@@ -390,7 +390,7 @@ export async function syncPendingScreenings(options = {}) {
         // -------------------------------------------------------------------
         // 4. Confirmed Complete Sync: Update record status to 'synced'
         // -------------------------------------------------------------------
-        const updated = await updateScreening(record.id, {
+        await updateScreening(record.id, {
           queue_status: 'synced',
           syncStatus: 'synced',
           synced_at: new Date().toISOString(),

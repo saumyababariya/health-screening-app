@@ -100,7 +100,7 @@ export const login = async (username, password) => {
       success: true,
       user: sessionUser
     };
-  } catch (err) {
+  } catch {
     // Network or offline failure
     return {
       success: false,

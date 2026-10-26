@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   User, 
   Stethoscope, 
@@ -12,20 +12,18 @@ import {
   RefreshCw, 
   ArrowRight, 
   History, 
-  CheckCircle2, 
+  CheckCircle2,
   ShieldCheck,
   ChevronRight,
   Info,
   LayoutDashboard
 } from 'lucide-react';
 import { getCurrentUser } from '../services/auth';
-import { getOfflinePatients } from '../services/storage';
 import { useSyncQueue } from '../hooks/useSyncQueue.js';
 import { getAllPatientHistoryMap } from '../services/patientHistory';
 import './Home.css';
 
 const Home = () => {
-  const navigate = useNavigate();
   const user = getCurrentUser();
 
   const {
@@ -36,13 +34,8 @@ const Home = () => {
     triggerSync
   } = useSyncQueue();
 
-  const [patientHistoryMap, setPatientHistoryMap] = useState({});
+  const [patientHistoryMap] = useState(() => getAllPatientHistoryMap());
   const [syncMessage, setSyncMessage] = useState('');
-
-  useEffect(() => {
-    const historyMap = getAllPatientHistoryMap();
-    setPatientHistoryMap(historyMap);
-  }, []);
 
   // Compute operational stats
   const allVisits = Object.values(patientHistoryMap).flat();

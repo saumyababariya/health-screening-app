@@ -9,12 +9,6 @@ globalThis.localStorage = {
   clear: () => store.clear()
 };
 
-// Event target mock for window
-class MockWindow {
-  constructor() {
-    this.localStorage = globalThis.localStorage;
-  }
-}
 if (!globalThis.navigator) {
   globalThis.navigator = { onLine: true };
 } else {
@@ -26,7 +20,6 @@ import {
   logout,
   getCurrentUser,
   getAuthToken,
-  setAuthToken,
   isAuthenticated,
   ROLES
 } from '../src/services/auth.js';

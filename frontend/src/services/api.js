@@ -3,10 +3,10 @@
  * Aligned with Week 5 & Week 6 backend schemas and endpoints.
  */
 
-export const API_BASE_URL = typeof process !== 'undefined' && process.env?.VITE_API_URL
-  ? process.env.VITE_API_URL
-  : (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL)
-    ? import.meta.env.VITE_API_URL
+export const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL)
+  ? import.meta.env.VITE_API_URL
+  : (typeof globalThis.process !== 'undefined' && globalThis.process.env?.VITE_API_URL)
+    ? globalThis.process.env.VITE_API_URL
     : (typeof window !== 'undefined' && window.location?.hostname)
       ? `http://${window.location.hostname}:8000`
       : 'http://localhost:8000';

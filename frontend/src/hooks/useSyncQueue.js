@@ -67,8 +67,12 @@ export function useSyncQueue() {
   useEffect(() => {
     isMountedRef.current = true;
 
-    // 1. Initial count retrieval
-    refreshCounts();
+    // 1. Initial count retrieval (deferred to microtask to avoid synchronous render cascade)
+    void Promise.resolve().then(() => {
+      if (isMountedRef.current) {
+        refreshCounts();
+      }
+    });
 
     // 2. Browser connectivity listeners
     const handleOnline = () => {
@@ -129,7 +133,7 @@ export function useSyncQueue() {
   }, [isOnline, isSyncing, refreshCounts]);
 
   // Derived connectivity label and sync state
-  let overallStatus = 'online';
+  let overallStatus;
   if (!isOnline) {
     overallStatus = 'offline';
   } else if (isSyncing) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   CheckCircle2, 
@@ -40,6 +40,17 @@ const ScreeningResult = () => {
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState(null);
+
+  const recordRef = useRef(record);
+  const predictionRef = useRef(prediction);
+
+  useEffect(() => {
+    recordRef.current = record;
+  }, [record]);
+
+  useEffect(() => {
+    predictionRef.current = prediction;
+  }, [prediction]);
 
   const patientData = record || initialPatientData;
   const recordId = initialRecordId || patientData?.id || patientData?.localId;
@@ -104,7 +115,8 @@ const ScreeningResult = () => {
       setRecord(storedRecord);
 
       // Prevent overwriting authoritative server prediction with an edge estimate
-      const hasAuthPred = prediction && prediction.meta?.source !== 'edge' && !prediction.meta?.explanationPending;
+      const currentPred = predictionRef.current;
+      const hasAuthPred = currentPred && currentPred.meta?.source !== 'edge' && !currentPred.meta?.explanationPending;
       const isStoredEdge = storedRecord.prediction_source === 'edge' || storedRecord.prediction?.meta?.source === 'edge';
       if (storedRecord.prediction && (!hasAuthPred || !isStoredEdge)) {
         setPrediction(storedRecord.prediction);
@@ -152,22 +164,23 @@ const ScreeningResult = () => {
     // 2. Real-time sync event subscriber
     const unsubscribe = subscribeSyncStatus((event) => {
       if (!isMounted) return;
+      const currentRecord = recordRef.current;
 
       if (event.type === 'record_syncing') {
-        if (event.recordId === recordId || event.recordId === record?.id) {
+        if (event.recordId === recordId || event.recordId === currentRecord?.id) {
           setIsSyncing(true);
           setSyncMessage('Synchronizing screening with server for authoritative prediction...');
         }
       } else if (event.type === 'record_synced') {
-        const matchesRecord = event.recordId && (event.recordId === recordId || event.recordId === record?.id);
+        const matchesRecord = event.recordId && (event.recordId === recordId || event.recordId === currentRecord?.id);
         const matchesPatient = event.patientId && (
           event.patientId === patientMeta.patientId ||
-          event.patientId === record?.server_patient_id ||
-          event.patientId === record?.patient_id
+          event.patientId === currentRecord?.server_patient_id ||
+          event.patientId === currentRecord?.patient_id
         );
         const matchesScreening = event.screeningId && (
           event.screeningId === patientMeta.serverScreeningId ||
-          event.screeningId === record?.server_screening_id
+          event.screeningId === currentRecord?.server_screening_id
         );
 
         if (matchesRecord || matchesPatient || matchesScreening) {
@@ -176,7 +189,7 @@ const ScreeningResult = () => {
           if (event.prediction) {
             setPrediction(event.prediction);
           }
-          const targetId = recordId || event.recordId || record?.id;
+          const targetId = recordId || event.recordId || currentRecord?.id;
           if (targetId) {
             getScreeningById(targetId).then((rec) => {
               if (isMounted && rec) {
@@ -187,7 +200,7 @@ const ScreeningResult = () => {
           }
         }
       } else if (event.type === 'record_failed') {
-        if (event.recordId === recordId || event.recordId === record?.id) {
+        if (event.recordId === recordId || event.recordId === currentRecord?.id) {
           setIsSyncing(false);
           setSyncMessage(`Sync pending retry: ${event.error}`);
         }

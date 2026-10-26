@@ -153,7 +153,9 @@ self.addEventListener('activate', (event) => {
                 shouldPurge = true;
               }
             }
-          } catch (e) {}
+          } catch {
+            // Ignore clone / read error
+          }
         }
         if (shouldPurge) {
           console.log('[SW] Purging unsafe entry from cache:', req.url);
@@ -193,7 +195,7 @@ self.addEventListener('fetch', (event) => {
                   headers: networkResponse.headers
                 }));
               }
-            } catch (e) {
+            } catch {
               // Ignore cloning error
             }
           }
@@ -210,7 +212,9 @@ self.addEventListener('fetch', (event) => {
               if (html.includes('/assets/index-') && !html.includes('/src/main.jsx')) {
                 return cachedResponse;
               }
-            } catch (e) {}
+            } catch {
+              // Ignore response read error
+            }
           }
 
           const htmlFallback = (await caches.match('/index.html')) || (await caches.match('/'));
@@ -221,7 +225,9 @@ self.addEventListener('fetch', (event) => {
               if (html.includes('/assets/index-') && !html.includes('/src/main.jsx')) {
                 return htmlFallback;
               }
-            } catch (e) {}
+            } catch {
+              // Ignore fallback read error
+            }
           }
 
           // Otherwise return the visible development-safe offline fallback page

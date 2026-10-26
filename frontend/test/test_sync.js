@@ -43,7 +43,6 @@ if (!globalThis.navigator) {
 }
 
 // Import database, storage, auth, and syncService
-import { db } from '../src/services/db.js';
 import {
   enqueueScreening,
   getPendingScreenings,
@@ -51,12 +50,10 @@ import {
   updateScreening,
   clearAllScreenings
 } from '../src/services/storage.js';
-import { login, logout } from '../src/services/auth.js';
+import { login } from '../src/services/auth.js';
 import {
   syncPendingScreenings,
-  triggerManualSync,
   initSyncQueue,
-  stopSyncQueue,
   computeBackoffDelay,
   isRecordEligible
 } from '../src/services/syncService.js';
@@ -604,7 +601,7 @@ async function runSyncTests() {
   await test('Retry after patient creation reuses confirmed server patient ID without re-creating', async () => {
     await clearAllScreenings();
 
-    const created = await enqueueScreening({
+    await enqueueScreening({
       patient_id: 'P-TEMP-001',
       server_patient_id: 'P-SERVER-CONFIRMED',
       patientName: 'Sunita Sharma',
@@ -1192,6 +1189,7 @@ async function runSyncTests() {
     const res = await syncPendingScreenings({ forceRetryFailed: true });
     assert.strictEqual(res.syncedCount, 2, 'Recoverable validation error and auth error both synced');
     assert.strictEqual(createdPatientCount, 1, 'Patient created once for recoverable patient issue');
+    assert.strictEqual(uploadedScreeningCount, 2, 'Screenings uploaded for both retryable records');
 
     const syncedRec = await getScreeningById(recRecoverable.id);
     assert.strictEqual(syncedRec.queue_status, 'synced');
@@ -1310,6 +1308,7 @@ async function runSyncTests() {
     const finalRecord = await getScreeningById(enqueued.id);
     assert.strictEqual(finalRecord.queue_status, 'synced');
     assert.strictEqual(finalRecord.server_screening_id, 'S-CONCURRENT-Q');
+    assert.strictEqual(syncInvocations, 1, 'Screening uploaded exactly once despite concurrent triggers');
   });
 
   console.log(`\nAll sync tests passed! Passed: ${passed}/${total}`);

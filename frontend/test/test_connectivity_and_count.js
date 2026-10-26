@@ -43,7 +43,6 @@ if (!globalThis.navigator) {
 }
 
 // Import storage, auth, and sync modules
-import { db } from '../src/services/db.js';
 import {
   enqueueScreening,
   clearAllScreenings,
@@ -57,8 +56,7 @@ import {
   syncPendingScreenings,
   triggerManualSync,
   subscribeSyncStatus,
-  notifySyncQueueUpdated,
-  getSyncStatusSnapshot
+  notifySyncQueueUpdated
 } from '../src/services/syncService.js';
 
 async function runConnectivityAndCountTests() {

@@ -1,33 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { 
   Users, 
   AlertTriangle, 
   TrendingUp, 
-  CheckCircle2, 
-  AlertCircle, 
-  ArrowLeft, 
-  ShieldCheck, 
-  Activity, 
-  Building2, 
-  Calendar, 
-  Filter,
+  CheckCircle2,
+  AlertCircle,
+  ShieldCheck,
+  Activity,
   RefreshCw,
   Clock,
   UserCheck
 } from 'lucide-react';
 import { patientRecords } from '../data/dummyData';
-import { getOfflinePatients } from '../services/storage';
 import { getCurrentUser } from '../services/auth';
+import { useSyncQueue } from '../hooks/useSyncQueue.js';
 import './Dashboard.css';
 
 const Dashboard = () => {
   const user = getCurrentUser();
-  const [offlineQueue, setOfflineQueue] = useState([]);
-  
-  useEffect(() => {
-    setOfflineQueue(getOfflinePatients());
-  }, []);
+  const {
+    isOnline,
+    isSyncing,
+    unsyncedCount,
+    queueStats,
+    triggerSync
+  } = useSyncQueue();
 
   const [dateFilter, setDateFilter] = useState('Today');
   const [riskFilter, setRiskFilter] = useState('All');
@@ -135,8 +132,8 @@ const Dashboard = () => {
               <RefreshCw size={20} />
             </div>
           </div>
-          <div className="dash-stat-num num-low">{offlineQueue.length}</div>
-          <div className="dash-stat-desc">Records in local PWA offline queue</div>
+          <div className="dash-stat-num num-low">{unsyncedCount}</div>
+          <div className="dash-stat-desc">{unsyncedCount === 0 ? 'All local records synced' : 'Records in offline IndexedDB queue awaiting sync'}</div>
         </div>
       </section>
 
@@ -161,14 +158,32 @@ const Dashboard = () => {
         </section>
 
         <section className="dash-card" style={{ marginBottom: 0 }}>
-          <div className="dash-card-header">
+          <div className="dash-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 className="dash-card-title"><RefreshCw size={20} /> Data Synchronization</h2>
+            <span className={`sync-pill ${isOnline ? 'online' : 'offline'}`} style={{ fontSize: '0.75rem', padding: '3px 8px', borderRadius: '4px' }}>
+              {isOnline ? 'Online' : 'Offline'}
+            </span>
           </div>
           <div style={{ padding: '16px', backgroundColor: 'var(--color-primary-lightest)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)'}}>
-            <h3 style={{ margin: '0 0 8px 0', color: 'var(--color-primary)'}}>Pending Records: {offlineQueue.length}</h3>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-text-secondary)'}}>
-              These values represent local prototype data saved in the <code>health_screening_offline_queue</code> structure. No backend synchronization has occurred.
+            <h3 style={{ margin: '0 0 8px 0', color: 'var(--color-primary)'}}>
+              Pending Uploads: {unsyncedCount}
+            </h3>
+            <p style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
+              Queue breakdown: <strong>{queueStats.pending}</strong> pending, <strong>{queueStats.synced}</strong> synced, <strong>{queueStats.failed}</strong> retrying.
+              {queueStats.validationError > 0 && <span style={{ color: 'var(--color-danger)' }}> ({queueStats.validationError} validation errors)</span>}
+              {queueStats.authError > 0 && <span style={{ color: 'var(--color-danger)' }}> ({queueStats.authError} auth errors)</span>}
             </p>
+            <button
+              type="button"
+              onClick={() => triggerSync(true)}
+              disabled={!isOnline || isSyncing}
+              className="btn-sync-now"
+              style={{ fontSize: '0.8rem', padding: '6px 12px' }}
+              title={!isOnline ? "Sync disabled while offline" : isSyncing ? "Syncing..." : "Sync offline records"}
+            >
+              <RefreshCw size={14} className={isSyncing ? 'spinner' : ''} />
+              <span>{isSyncing ? 'Syncing...' : 'Sync Queue'}</span>
+            </button>
           </div>
         </section>
       </div>

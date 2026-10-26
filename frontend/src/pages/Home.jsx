@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   User, 
   Stethoscope, 
@@ -12,34 +12,30 @@ import {
   RefreshCw, 
   ArrowRight, 
   History, 
-  CheckCircle2, 
+  CheckCircle2,
   ShieldCheck,
   ChevronRight,
   Info,
   LayoutDashboard
 } from 'lucide-react';
 import { getCurrentUser } from '../services/auth';
-import { getOfflinePatients } from '../services/storage';
+import { useSyncQueue } from '../hooks/useSyncQueue.js';
 import { getAllPatientHistoryMap } from '../services/patientHistory';
 import './Home.css';
 
 const Home = () => {
-  const navigate = useNavigate();
   const user = getCurrentUser();
 
-  const [offlineQueue, setOfflineQueue] = useState([]);
-  const [patientHistoryMap, setPatientHistoryMap] = useState({});
-  const [syncing, setSyncing] = useState(false);
+  const {
+    isOnline,
+    isSyncing,
+    unsyncedCount,
+    queueStats,
+    triggerSync
+  } = useSyncQueue();
+
+  const [patientHistoryMap] = useState(() => getAllPatientHistoryMap());
   const [syncMessage, setSyncMessage] = useState('');
-
-  useEffect(() => {
-    // Load offline queue and history map
-    const offlineRecords = getOfflinePatients();
-    setOfflineQueue(offlineRecords);
-
-    const historyMap = getAllPatientHistoryMap();
-    setPatientHistoryMap(historyMap);
-  }, []);
 
   // Compute operational stats
   const allVisits = Object.values(patientHistoryMap).flat();
@@ -116,16 +112,35 @@ const Home = () => {
     }
   ];
 
-  const handleSyncClick = () => {
-    if (offlineQueue.length === 0) return;
-    setSyncing(true);
+  const handleSyncClick = async () => {
+    if (!isOnline) {
+      setSyncMessage('Device is currently offline. Synchronization will resume automatically when network connectivity is restored.');
+      return;
+    }
+    if (unsyncedCount === 0) {
+      setSyncMessage('All local screening records are already synchronized.');
+      return;
+    }
     setSyncMessage('');
     
-    // Simulate prototype sync delay
-    setTimeout(() => {
-      setSyncing(false);
-      setSyncMessage('Prototype Notice: Backend server synchronization endpoint is pending FastAPI integration. Records remain securely saved in local PWA storage.');
-    }, 800);
+    try {
+      const result = await triggerSync(true);
+      if (result.status === 'offline') {
+        setSyncMessage('Device is currently offline. Synchronization will resume automatically when connectivity is restored.');
+      } else if (result.status === 'unauthenticated') {
+        setSyncMessage('Authentication required: please log in as an authorized ASHA worker to upload screening records.');
+      } else if (result.syncedCount > 0 && result.failedCount === 0) {
+        setSyncMessage(`Successfully synchronized ${result.syncedCount} screening record(s) to server.`);
+      } else if (result.syncedCount > 0 && result.failedCount > 0) {
+        setSyncMessage(`Synchronized ${result.syncedCount} record(s). ${result.failedCount} record(s) encountered errors and remain securely saved locally with retry backoff.`);
+      } else if (result.failedCount > 0) {
+        setSyncMessage(`Sync attempt completed: ${result.failedCount} record(s) could not be uploaded. Records remain safely stored with retry backoff.`);
+      } else {
+        setSyncMessage('All queued records are up to date.');
+      }
+    } catch {
+      setSyncMessage('Sync process encountered an error. Records remain safely stored in offline queue.');
+    }
   };
 
   const renderRiskBadge = (level) => {
@@ -264,10 +279,10 @@ const Home = () => {
 
           <div className="stat-card">
             <div className="stat-icon-wrap teal">
-              <RefreshCw size={22} />
+              <RefreshCw size={22} className={isSyncing ? 'spinner' : ''} />
             </div>
             <div className="stat-data">
-              <div className="stat-number">{offlineQueue.length}</div>
+              <div className="stat-number">{unsyncedCount}</div>
               <div className="stat-label">Pending Sync</div>
             </div>
           </div>
@@ -319,32 +334,53 @@ const Home = () => {
         <section className="dashboard-card sync-card">
           <div className="card-header">
             <div className="card-title-group">
-              {offlineQueue.length > 0 ? (
-                <WifiOff size={20} className="header-icon text-amber" />
-              ) : (
+              {isOnline ? (
                 <Wifi size={20} className="header-icon text-green" />
+              ) : (
+                <WifiOff size={20} className="header-icon text-amber" />
               )}
               <h2 className="card-title">PWA Sync Status</h2>
             </div>
-            <span className={`sync-pill ${offlineQueue.length > 0 ? 'pending' : 'synced'}`}>
-              {offlineQueue.length > 0 ? 'Queue Pending' : 'All Synced'}
-            </span>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <span className={`sync-pill ${isOnline ? 'online' : 'offline'}`} title="Browser Connectivity Status">
+                {isOnline ? 'Online' : 'Offline'}
+              </span>
+              <span className={`sync-pill ${isSyncing ? 'syncing' : unsyncedCount > 0 ? 'pending' : 'synced'}`}>
+                {isSyncing ? 'Syncing...' : unsyncedCount > 0 ? `${unsyncedCount} Pending` : 'All Synced'}
+              </span>
+            </div>
           </div>
 
           <div className="sync-body">
-            {offlineQueue.length > 0 ? (
+            {unsyncedCount > 0 ? (
               <div className="sync-status-box warning">
                 <div className="sync-status-text">
-                  <strong>{offlineQueue.length} screening records</strong> are saved locally in PWA queue awaiting backend sync.
+                  <strong>{unsyncedCount} screening record{unsyncedCount > 1 ? 's' : ''}</strong> saved locally in offline queue awaiting server sync.
+                  {queueStats.failed > 0 && (
+                    <div style={{ marginTop: '4px', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                      • {queueStats.failed} record(s) currently retrying with exponential backoff
+                    </div>
+                  )}
+                  {queueStats.validationError > 0 && (
+                    <div style={{ marginTop: '4px', fontSize: '0.8rem', color: 'var(--color-danger)' }}>
+                      • {queueStats.validationError} record(s) flagged with validation mismatch (preserved locally)
+                    </div>
+                  )}
+                  {queueStats.authError > 0 && (
+                    <div style={{ marginTop: '4px', fontSize: '0.8rem', color: 'var(--color-danger)' }}>
+                      • {queueStats.authError} record(s) require ASHA re-login to sync
+                    </div>
+                  )}
                 </div>
                 <button 
                   type="button" 
                   onClick={handleSyncClick} 
-                  disabled={syncing}
+                  disabled={!isOnline || isSyncing}
                   className="btn-sync-now"
+                  title={!isOnline ? "Sync disabled while offline" : isSyncing ? "Sync in progress..." : "Upload pending records"}
                 >
-                  <RefreshCw size={16} className={syncing ? 'spinner' : ''} />
-                  <span>{syncing ? 'Attempting Sync...' : 'Sync Now'}</span>
+                  <RefreshCw size={16} className={isSyncing ? 'spinner' : ''} />
+                  <span>{isSyncing ? 'Attempting Sync...' : !isOnline ? 'Offline' : 'Sync Now'}</span>
                 </button>
               </div>
             ) : (
@@ -440,8 +476,8 @@ const Home = () => {
             <Link to="/screening" className="quick-btn">
               <History size={16} /> Patient History
             </Link>
-            <button type="button" onClick={handleSyncClick} className="quick-btn">
-              <RefreshCw size={16} /> Sync Queue ({offlineQueue.length})
+            <button type="button" onClick={handleSyncClick} disabled={!isOnline || isSyncing} className="quick-btn">
+              <RefreshCw size={16} className={isSyncing ? 'spinner' : ''} /> Sync Queue ({unsyncedCount})
             </button>
           </div>
         </div>

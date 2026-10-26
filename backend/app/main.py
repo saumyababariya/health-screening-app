@@ -1,49 +1,30 @@
+"""
+FastAPI Backend Application Entrypoint
+Initializes FastAPI app, configures CORS for the frontend,
+seeds demo users, and includes all routers (API routes + /predict).
+"""
 import os
 from dotenv import load_dotenv
 
 # Load .env file from the backend directory (no-op if file is absent)
 load_dotenv()
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from app.db.database import engine, Base, SessionLocal
 import app.models
 from app.models import User
 from app.api import api_router
 from app.core import security
+from app.routers.predict import router as predict_router
+from app.routers.screening_predict import router as screening_predict_router
 
 # Create all tables
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(
-    title="ASHA HealthScreen API",
-    description="Backend API for the ASHA HealthScreen community screening platform",
-    version="0.1.0"
-)
 
-# ---------------------------------------------------------------------------
-# CORS — must be registered BEFORE include_router so it wraps all requests.
-# Specify allowed origins explicitly; wildcard origins are incompatible with
-# allow_credentials=True and would be silently rejected by modern browsers.
-# ---------------------------------------------------------------------------
-_raw_origins = os.getenv(
-    "CORS_ALLOWED_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173"
-)
-ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(",") if o.strip()]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept"],
-)
-
-app.include_router(api_router)
-
-
-@app.on_event("startup")
 def seed_users():
     db = SessionLocal()
     try:
@@ -53,7 +34,7 @@ def seed_users():
                 username="asha001",
                 name="Demo ASHA Worker",
                 password_hash=security.get_password_hash("asha123"),
-                role="ASHA"
+                role="ASHA",
             )
             db.add(asha)
 
@@ -63,7 +44,7 @@ def seed_users():
                 username="supervisor001",
                 name="Demo Supervisor",
                 password_hash=security.get_password_hash("supervisor123"),
-                role="SUPERVISOR"
+                role="SUPERVISOR",
             )
             db.add(sup)
 
@@ -76,6 +57,59 @@ def seed_users():
         db.close()
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Validate critical security configuration before serving requests
+    security.validate_jwt_secret()
+    # Seed initial demo users if not present
+    seed_users()
+    yield
+
+
+app = FastAPI(
+    title="ASHA HealthScreen API",
+    description="Backend API for the ASHA HealthScreen community screening platform (Hypertension, Diabetes, CVD risk screening)",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+# ---------------------------------------------------------------------------
+# CORS -- must be registered BEFORE include_router so it wraps all requests.
+# Specify allowed origins explicitly; wildcard origins are incompatible with
+# allow_credentials=True and would be silently rejected by modern browsers.
+# Supports both CORS_ALLOWED_ORIGINS and ALLOWED_ORIGINS env variables.
+# ---------------------------------------------------------------------------
+_raw_origins = []
+for _var in ("CORS_ALLOWED_ORIGINS", "ALLOWED_ORIGINS"):
+    _val = os.getenv(_var)
+    if _val:
+        _raw_origins.extend([o.strip() for o in _val.split(",") if o.strip()])
+
+if _raw_origins:
+    ALLOWED_ORIGINS = list(dict.fromkeys(_raw_origins))
+else:
+    ALLOWED_ORIGINS = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
+)
+
+
+# Include routers
+app.include_router(api_router)
+app.include_router(predict_router)
+app.include_router(screening_predict_router, prefix="/api")
+
+
 @app.get("/", tags=["meta"])
 def root():
     return {"message": "ASHA HealthScreen API is running"}
@@ -86,7 +120,7 @@ def health_check():
     """
     Application-level health check.
     Returns HTTP 200 when the FastAPI process is running.
-    Does NOT verify database connectivity — use a dedicated DB probe for that.
+    Does NOT verify database connectivity -- use a dedicated DB probe for that.
     """
     return {
         "status": "ok",

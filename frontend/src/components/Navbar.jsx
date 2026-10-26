@@ -1,4 +1,3 @@
-import React from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Activity, 
@@ -9,15 +8,21 @@ import {
   LogOut, 
   UserCheck,
   Sun,
-  Moon
+  Moon,
+  Wifi,
+  WifiOff,
+  RefreshCw,
+  CheckCircle2
 } from 'lucide-react';
 import { getCurrentUser, logout } from '../services/auth';
+import { useSyncQueue } from '../hooks/useSyncQueue.js';
 import './Navbar.css';
 
 const Navbar = ({ theme, toggleTheme }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const user = getCurrentUser();
+  const { isOnline, isSyncing, unsyncedCount, triggerSync } = useSyncQueue();
 
   const handleLogout = () => {
     logout();
@@ -39,6 +44,43 @@ const Navbar = ({ theme, toggleTheme }) => {
             <span className="navbar-tag">PWA Platform</span>
           </div>
         </NavLink>
+
+        {/* Global Connectivity & Sync Status Bar */}
+        <div className="navbar-connectivity-group">
+          <div 
+            className={`connectivity-pill ${isOnline ? 'online' : 'offline'}`}
+            title={isOnline ? "Browser connectivity: Online" : "Browser connectivity: Offline (No internet connection)"}
+            aria-label={`Browser connectivity is ${isOnline ? 'Online' : 'Offline'}`}
+          >
+            {isOnline ? <Wifi size={13} /> : <WifiOff size={13} />}
+            <span className="connectivity-label">{isOnline ? 'Online' : 'Offline'}</span>
+          </div>
+
+          {user && !isLoginPage && (
+            unsyncedCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => triggerSync(true)}
+                disabled={!isOnline || isSyncing}
+                className={`btn-nav-sync ${isSyncing ? 'syncing' : ''}`}
+                title={!isOnline ? "Device is offline. Sync will resume when online." : isSyncing ? "Syncing offline records..." : `Click to sync ${unsyncedCount} pending record(s)`}
+                aria-label="Synchronize offline screening queue"
+              >
+                <RefreshCw size={13} className={isSyncing ? 'spinner' : ''} />
+                <span>{isSyncing ? 'Syncing...' : `${unsyncedCount} Pending`}</span>
+              </button>
+            ) : (
+              <div 
+                className="nav-sync-status synced" 
+                title="All local screening records are synchronized with backend"
+                aria-label="All local screening records are synchronized"
+              >
+                <CheckCircle2 size={13} />
+                <span>Synced</span>
+              </div>
+            )
+          )}
+        </div>
 
         {user && !isLoginPage && (
           <nav className="navbar-nav-wrapper">

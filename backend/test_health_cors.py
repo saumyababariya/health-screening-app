@@ -99,6 +99,40 @@ class TestCORSHeaders:
             f"Authorization not in allow-headers: {allow_headers!r}"
         )
 
+    def test_cors_preflight_screenings_127_0_0_1_4173(self, client):
+        """OPTIONS preflight for /api/screenings from preview origin 127.0.0.1:4173 must be accepted."""
+        origin = "http://127.0.0.1:4173"
+        r = client.options(
+            "/api/screenings",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            },
+        )
+        assert r.status_code == 200, f"Preflight failed: {r.status_code} {r.text}"
+        assert r.headers.get("access-control-allow-origin") == origin
+        assert r.headers.get("access-control-allow-credentials") == "true"
+        allow_methods = r.headers.get("access-control-allow-methods", "")
+        assert "POST" in allow_methods
+        allow_headers = r.headers.get("access-control-allow-headers", "").lower()
+        assert "authorization" in allow_headers
+        assert "content-type" in allow_headers
+
+    def test_cors_preflight_screenings_localhost_4173(self, client):
+        """OPTIONS preflight for /api/screenings from preview origin localhost:4173 must be accepted."""
+        origin = "http://localhost:4173"
+        r = client.options(
+            "/api/screenings",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            },
+        )
+        assert r.status_code == 200
+        assert r.headers.get("access-control-allow-origin") == origin
+
 
 # ---------------------------------------------------------------------------
 # Auth guard smoke tests (verifies auth is NOT broken)

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Activity, 
@@ -46,11 +46,8 @@ const Login = () => {
 
     setIsLoading(true);
 
-    // Artificial tiny delay for smooth UI feedback
-    setTimeout(() => {
-      const result = login(username, password);
-      setIsLoading(false);
-
+    try {
+      const result = await login(username, password);
       if (result.success) {
         if (result.user.role === 'SUPERVISOR') {
           navigate('/dashboard', { replace: true });
@@ -60,12 +57,16 @@ const Login = () => {
       } else {
         setError(result.message || 'Invalid username or password.');
       }
-    }, 400);
+    } catch (err) {
+      setError(err.message || 'Authentication error.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleDemoFill = (demoUser, demoPass) => {
+  const handleDemoFill = (demoUser) => {
     setUsername(demoUser);
-    setPassword(demoPass);
+    setPassword('');
     setError('');
   };
 
@@ -178,22 +179,22 @@ const Login = () => {
         {/* Demo Credentials Helper Box */}
         <div className="demo-credentials-box">
           <div className="demo-title">
-            <KeyRound size={14} /> Quick Demo Logins:
+            <KeyRound size={14} /> Quick Demo Fill:
           </div>
           <div className="demo-buttons">
             <button
               type="button"
               className="demo-btn asha"
-              onClick={() => handleDemoFill('asha001', 'asha123')}
+              onClick={() => handleDemoFill('asha001')}
             >
-              <span>ASHA Worker</span> (asha001 / asha123)
+              <span>ASHA Worker</span> (asha001)
             </button>
             <button
               type="button"
               className="demo-btn supervisor"
-              onClick={() => handleDemoFill('supervisor001', 'supervisor123')}
+              onClick={() => handleDemoFill('supervisor001')}
             >
-              <span>Supervisor</span> (supervisor001 / supervisor123)
+              <span>Supervisor</span> (supervisor001)
             </button>
           </div>
         </div>

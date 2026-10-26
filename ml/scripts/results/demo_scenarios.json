@@ -1,0 +1,287 @@
+{
+  "note": "Made-up profiles; not patient data. Screening support only.",
+  "scenarios": [
+    {
+      "scenario": "1 young healthy",
+      "inputs": {
+        "gender": "Female",
+        "age": 24,
+        "sysBP": 110.0,
+        "diaBP": 70.0,
+        "heart_disease": 0,
+        "smoking_history": "never",
+        "bmi": 21.0,
+        "blood_glucose_level": 85.0,
+        "heartRate": 68.0,
+        "BPMeds": 0
+      },
+      "hypertension": "Low",
+      "derived_diabetes_flag_for_cvd": 0,
+      "diabetes": {
+        "band": "Low",
+        "probability_pct": 0.0,
+        "top_factors": [
+          "Blood Glucose Level (85.0 mg/dL)",
+          "Age (24 Years)",
+          "Body Mass Index (21.0 kg/m\u00b2)"
+        ]
+      },
+      "cvd": {
+        "band": "Low",
+        "probability_pct": 1.1,
+        "top_factors": [
+          "Age (24 Years)",
+          "Systolic Blood Pressure (110.0 mmHg)",
+          "Smoking History (never)"
+        ]
+      }
+    },
+    {
+      "scenario": "2 middle-aged normal",
+      "inputs": {
+        "gender": "Male",
+        "age": 45,
+        "sysBP": 124.0,
+        "diaBP": 80.0,
+        "heart_disease": 0,
+        "smoking_history": "never",
+        "bmi": 25.0,
+        "blood_glucose_level": 100.0,
+        "heartRate": 72.0,
+        "BPMeds": 0
+      },
+      "hypertension": "Low",
+      "derived_diabetes_flag_for_cvd": 0,
+      "diabetes": {
+        "band": "Low",
+        "probability_pct": 0.0,
+        "top_factors": [
+          "Blood Glucose Level (100.0 mg/dL)",
+          "Body Mass Index (25.0 kg/m\u00b2)",
+          "Age (45 Years)"
+        ]
+      },
+      "cvd": {
+        "band": "Low",
+        "probability_pct": 8.5,
+        "top_factors": [
+          "Age (45 Years)",
+          "Gender (Male)",
+          "Smoking History (never)"
+        ]
+      }
+    },
+    {
+      "scenario": "3 hypertensive woman",
+      "inputs": {
+        "gender": "Female",
+        "age": 52,
+        "sysBP": 156.0,
+        "diaBP": 98.0,
+        "heart_disease": 0,
+        "smoking_history": "never",
+        "bmi": 29.0,
+        "blood_glucose_level": 105.0,
+        "heartRate": 78.0,
+        "BPMeds": 1
+      },
+      "hypertension": "High",
+      "derived_diabetes_flag_for_cvd": 0,
+      "diabetes": {
+        "band": "Low",
+        "probability_pct": 0.0,
+        "top_factors": [
+          "Blood Glucose Level (105.0 mg/dL)",
+          "Blood pressure at screening: high (>= 140/90)",
+          "Body Mass Index (29.0 kg/m\u00b2)"
+        ]
+      },
+      "cvd": {
+        "band": "Medium",
+        "probability_pct": 25.1,
+        "top_factors": [
+          "On BP Medication",
+          "Systolic Blood Pressure (156.0 mmHg)",
+          "Age (52 Years)"
+        ]
+      }
+    },
+    {
+      "scenario": "4 borderline glucose male",
+      "inputs": {
+        "gender": "Male",
+        "age": 50,
+        "sysBP": 130.0,
+        "diaBP": 84.0,
+        "heart_disease": 0,
+        "smoking_history": "former",
+        "bmi": 28.5,
+        "blood_glucose_level": 140.0,
+        "heartRate": 76.0,
+        "BPMeds": 0
+      },
+      "hypertension": "Low",
+      "derived_diabetes_flag_for_cvd": 0,
+      "diabetes": {
+        "band": "Low",
+        "probability_pct": 11.7,
+        "top_factors": [
+          "Gender (Male)",
+          "Smoking History (former)",
+          "Blood pressure at screening: normal"
+        ]
+      },
+      "cvd": {
+        "band": "Medium",
+        "probability_pct": 15.0,
+        "top_factors": [
+          "Blood Glucose Level (140.0 mg/dL)",
+          "Gender (Male)",
+          "Age (50 Years)"
+        ]
+      }
+    },
+    {
+      "scenario": "5 high-glucose older male",
+      "inputs": {
+        "gender": "Male",
+        "age": 68,
+        "sysBP": 138.0,
+        "diaBP": 86.0,
+        "heart_disease": 0,
+        "smoking_history": "former",
+        "bmi": 30.0,
+        "blood_glucose_level": 220.0,
+        "heartRate": 80.0,
+        "BPMeds": 0
+      },
+      "hypertension": "Low",
+      "derived_diabetes_flag_for_cvd": 1,
+      "diabetes": {
+        "band": "High",
+        "probability_pct": 100.0,
+        "top_factors": [
+          "Blood Glucose Level (220.0 mg/dL)",
+          "Age (68 Years)",
+          "Gender (Male)"
+        ]
+      },
+      "cvd": {
+        "band": "High",
+        "probability_pct": 58.9,
+        "top_factors": [
+          "Age (68 Years)",
+          "Blood Glucose Level (220.0 mg/dL)",
+          "Diabetes screening result: positive (model-estimated)"
+        ]
+      }
+    },
+    {
+      "scenario": "6 heavy smoker, high BP",
+      "inputs": {
+        "gender": "Male",
+        "age": 58,
+        "sysBP": 168.0,
+        "diaBP": 102.0,
+        "heart_disease": 0,
+        "smoking_history": "current",
+        "bmi": 27.0,
+        "blood_glucose_level": 118.0,
+        "heartRate": 88.0,
+        "BPMeds": 0,
+        "currentSmoker": 1,
+        "cigsPerDay": 30.0
+      },
+      "hypertension": "High",
+      "derived_diabetes_flag_for_cvd": 0,
+      "diabetes": {
+        "band": "Low",
+        "probability_pct": 0.0,
+        "top_factors": [
+          "Blood Glucose Level (118.0 mg/dL)",
+          "Blood pressure at screening: high (>= 140/90)",
+          "Body Mass Index (27.0 kg/m\u00b2)"
+        ]
+      },
+      "cvd": {
+        "band": "High",
+        "probability_pct": 49.4,
+        "top_factors": [
+          "Age (58 Years)",
+          "Tobacco Smoking (30.0 cigs/day)",
+          "Systolic Blood Pressure (168.0 mmHg)"
+        ]
+      }
+    },
+    {
+      "scenario": "7 young woman, high BMI",
+      "inputs": {
+        "gender": "Female",
+        "age": 28,
+        "sysBP": 118.0,
+        "diaBP": 76.0,
+        "heart_disease": 0,
+        "smoking_history": "never",
+        "bmi": 38.0,
+        "blood_glucose_level": 100.0,
+        "heartRate": 74.0,
+        "BPMeds": 0
+      },
+      "hypertension": "Low",
+      "derived_diabetes_flag_for_cvd": 0,
+      "diabetes": {
+        "band": "Low",
+        "probability_pct": 0.0,
+        "top_factors": [
+          "Blood Glucose Level (100.0 mg/dL)",
+          "Age (28 Years)",
+          "Body Mass Index (38.0 kg/m\u00b2)"
+        ]
+      },
+      "cvd": {
+        "band": "Low",
+        "probability_pct": 2.0,
+        "top_factors": [
+          "Age (28 Years)",
+          "Smoking History (never)",
+          "Systolic Blood Pressure (118.0 mmHg)"
+        ]
+      }
+    },
+    {
+      "scenario": "8 older woman, diabetic glucose",
+      "inputs": {
+        "gender": "Female",
+        "age": 70,
+        "sysBP": 146.0,
+        "diaBP": 88.0,
+        "heart_disease": 0,
+        "smoking_history": "never",
+        "bmi": 31.0,
+        "blood_glucose_level": 250.0,
+        "heartRate": 82.0,
+        "BPMeds": 1
+      },
+      "hypertension": "High",
+      "derived_diabetes_flag_for_cvd": 1,
+      "diabetes": {
+        "band": "High",
+        "probability_pct": 100.0,
+        "top_factors": [
+          "Blood Glucose Level (250.0 mg/dL)",
+          "Age (70 Years)",
+          "Blood pressure at screening: high (>= 140/90)"
+        ]
+      },
+      "cvd": {
+        "band": "High",
+        "probability_pct": 74.8,
+        "top_factors": [
+          "Age (70 Years)",
+          "Blood Glucose Level (250.0 mg/dL)",
+          "On BP Medication"
+        ]
+      }
+    }
+  ]
+}

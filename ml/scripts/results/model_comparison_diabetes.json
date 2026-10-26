@@ -1,0 +1,212 @@
+{
+  "dataset": "diabetes",
+  "target": "diabetes",
+  "feature_names": [
+    "age",
+    "hypertension",
+    "heart_disease",
+    "bmi",
+    "blood_glucose_level",
+    "gender_Female",
+    "gender_Male",
+    "gender_Other",
+    "smoking_history_No Info",
+    "smoking_history_current",
+    "smoking_history_ever",
+    "smoking_history_former",
+    "smoking_history_never",
+    "smoking_history_not current"
+  ],
+  "n_train_rows": 66207,
+  "train_prevalence": 0.10165088283716224,
+  "versions": {
+    "scikit-learn": "1.6.1",
+    "imbalanced-learn": "0.14.2",
+    "xgboost": "3.4.1",
+    "numpy": "2.1.3"
+  },
+  "cv": {
+    "scheme": "RepeatedStratifiedKFold",
+    "n_splits": 5,
+    "n_repeats": 3,
+    "n_repeats_used": 3,
+    "random_state": 42,
+    "threshold": 0.5,
+    "data": "clean train split only"
+  },
+  "timing_probe": {
+    "slowest_fold_seconds": 8.8,
+    "projected_minutes_3_repeats": 15.3
+  },
+  "candidates": {
+    "logreg__weights": {
+      "n_folds": 15,
+      "seconds": 2.2,
+      "roc_auc": {
+        "mean": 0.8907618506430075,
+        "std": 0.004556524228674284
+      },
+      "pr_auc": {
+        "mean": 0.633449099039585,
+        "std": 0.009748883436993358
+      },
+      "precision": {
+        "mean": 0.32122940766151503,
+        "std": 0.0047857801264034215
+      },
+      "recall": {
+        "mean": 0.785141158989599,
+        "std": 0.009703858464936503
+      },
+      "f1": {
+        "mean": 0.4558954126978471,
+        "std": 0.005275387853042715
+      }
+    },
+    "logreg__smote": {
+      "n_folds": 15,
+      "seconds": 7.1,
+      "roc_auc": {
+        "mean": 0.8907400245277641,
+        "std": 0.004567333942434146
+      },
+      "pr_auc": {
+        "mean": 0.6329281529122925,
+        "std": 0.009783716478892248
+      },
+      "precision": {
+        "mean": 0.3215681420065801,
+        "std": 0.004559104856812325
+      },
+      "recall": {
+        "mean": 0.784695393759287,
+        "std": 0.009659063042093078
+      },
+      "f1": {
+        "mean": 0.4561594415313328,
+        "std": 0.004885409989940541
+      }
+    },
+    "random_forest__weights": {
+      "n_folds": 15,
+      "seconds": 90.5,
+      "roc_auc": {
+        "mean": 0.9099932577441822,
+        "std": 0.0034557250071472396
+      },
+      "pr_auc": {
+        "mean": 0.6873997626177247,
+        "std": 0.008672530088535248
+      },
+      "precision": {
+        "mean": 0.475030863774747,
+        "std": 0.008648007576167745
+      },
+      "recall": {
+        "mean": 0.6715205547300643,
+        "std": 0.010907653974606534
+      },
+      "f1": {
+        "mean": 0.5563752802972632,
+        "std": 0.007485112124854137
+      }
+    },
+    "random_forest__smote": {
+      "n_folds": 15,
+      "seconds": 140.9,
+      "roc_auc": {
+        "mean": 0.902236864048825,
+        "std": 0.0035467757462008666
+      },
+      "pr_auc": {
+        "mean": 0.6712824199788742,
+        "std": 0.008444604222149934
+      },
+      "precision": {
+        "mean": 0.4607572901674311,
+        "std": 0.007120580788682762
+      },
+      "recall": {
+        "mean": 0.6590391282813274,
+        "std": 0.00912280057318595
+      },
+      "f1": {
+        "mean": 0.5422910907404391,
+        "std": 0.005846688878655484
+      }
+    },
+    "xgboost__weights": {
+      "n_folds": 15,
+      "seconds": 14.4,
+      "roc_auc": {
+        "mean": 0.924291857166781,
+        "std": 0.0027232455363368968
+      },
+      "pr_auc": {
+        "mean": 0.7102452444195102,
+        "std": 0.007292661816413259
+      },
+      "precision": {
+        "mean": 0.3446769590857076,
+        "std": 0.005094501414453329
+      },
+      "recall": {
+        "mean": 0.8438335809806837,
+        "std": 0.011073860387663337
+      },
+      "f1": {
+        "mean": 0.489407234272981,
+        "std": 0.005814635382463616
+      }
+    },
+    "xgboost__smote": {
+      "n_folds": 15,
+      "seconds": 25.5,
+      "roc_auc": {
+        "mean": 0.919188289384325,
+        "std": 0.0029992765090895573
+      },
+      "pr_auc": {
+        "mean": 0.6970180095960946,
+        "std": 0.008699311148291868
+      },
+      "precision": {
+        "mean": 0.5442098561355994,
+        "std": 0.013906269763063953
+      },
+      "recall": {
+        "mean": 0.6253095591877166,
+        "std": 0.016353567267950352
+      },
+      "f1": {
+        "mean": 0.5816793800365355,
+        "std": 0.00769788544816717
+      }
+    }
+  },
+  "LEAKY_REFERENCE_rf_smote_before_cv": {
+    "n_folds": 15,
+    "seconds": 110.9,
+    "roc_auc": {
+      "mean": 0.9854564244647299,
+      "std": 0.0005642392788247768
+    },
+    "pr_auc": {
+      "mean": 0.9872567840593723,
+      "std": 0.0004812578091592267
+    },
+    "precision": {
+      "mean": 0.957219077317621,
+      "std": 0.002287159526474728
+    },
+    "recall": {
+      "mean": 0.9129467132786612,
+      "std": 0.002250608405320315
+    },
+    "f1": {
+      "mean": 0.9345570968550004,
+      "std": 0.00183964493706809
+    },
+    "note": "Flawed on purpose: resampled before CV. Not a candidate."
+  }
+}

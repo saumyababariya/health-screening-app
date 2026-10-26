@@ -18,9 +18,11 @@ import {
   Loader2,
   FileClock,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Info
 } from 'lucide-react';
 import { saveOfflinePatient } from '../services/storage';
+import { notifySyncQueueUpdated } from '../services/syncService.js';
 import { 
   formatAadhaarNumber, 
   cleanAadhaarNumber, 
@@ -30,29 +32,31 @@ import {
   getPatientHistory, 
   addPatientVisit 
 } from '../services/patientHistory';
-import { getFakeRiskResults } from '../data/fakeRiskData';
+import { evaluateEdgeRisk } from '../services/edgeScorer.js';
+import { syncPendingScreenings } from '../services/syncService.js';
+import { isAuthenticated } from '../services/auth.js';
 import './ScreeningForm.css';
 
 const ScreeningForm = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    patientId: '',
+    patient_id: '',
     patientName: '',
     age: '',
     gender: '',
     smoking_history: '',
-    alcohol: '',
-    activity: '',
+    alcohol_use: '',
+    physical_activity: '',
     height: '',
     weight: '',
     bmi: '',
-    waist: '',
-    sys_bp: '',
-    dia_bp: '',
-    glucose: '',
-    fam_diabetes: '',
-    fam_hypertension: '',
-    fam_cvd: '',
+    waist_circumference: '',
+    systolic_bp: '',
+    diastolic_bp: '',
+    blood_glucose: '',
+    family_history_diabetes: '',
+    family_history_hypertension: '',
+    family_history_heart_disease: '',
     prev_diabetes: '',
     prev_hypertension: '',
     prev_cvd: '',
@@ -70,7 +74,6 @@ const ScreeningForm = () => {
 
   const [errors, setErrors] = useState({});
   const [submitStatus, setSubmitStatus] = useState(null); // 'success' | 'underage_referral' | 'error' | null
-  const [submittedData, setSubmittedData] = useState(null);
 
   const calculateBmi = (h, w) => {
     const heightNum = Number(h);
@@ -118,7 +121,7 @@ const ScreeningForm = () => {
         
         setFormData(prev => ({
           ...prev,
-          patientId: pId,
+          patient_id: pId,
           patientName: response.data.patientName,
           age: response.data.age.toString(),
           gender: response.data.gender
@@ -137,7 +140,7 @@ const ScreeningForm = () => {
         }
         setAadhaarError(response.message);
       }
-    } catch (err) {
+    } catch {
       setAadhaarStatus('failure');
       setAadhaarError('Unable to verify identity. Please check the Aadhaar number or continue according to the approved verification procedure.');
     }
@@ -152,7 +155,7 @@ const ScreeningForm = () => {
     setExpandedVisitId(null);
     setFormData(prev => ({
       ...prev,
-      patientId: '',
+      patient_id: '',
       patientName: '',
       age: '',
       gender: ''
@@ -207,102 +210,111 @@ const ScreeningForm = () => {
     } else {
       const ageNum = Number(formData.age);
       if (isNaN(ageNum) || ageNum <= 0 || ageNum > 120) {
-        newErrors.age = 'Please enter a valid age.';
+        newErrors.age = 'Please enter a valid age between 1 and 120 years.';
       }
     }
 
     // 2. Gender
     if (!formData.gender) {
-      newErrors.gender = 'Please select an option.';
+      newErrors.gender = 'Please select gender.';
     }
 
-    // 3. Smoking History
+    // 3. Smoking History (Never, Former, Current, No Info)
     if (!formData.smoking_history) {
-      newErrors.smoking_history = 'Please select an option.';
+      newErrors.smoking_history = 'Please select smoking history.';
+    } else if (!['never', 'former', 'current', 'no_info'].includes(formData.smoking_history)) {
+      newErrors.smoking_history = 'Invalid smoking history selection.';
     }
 
     // 4. Alcohol Use
-    if (!formData.alcohol) {
-      newErrors.alcohol = 'Please select an option.';
+    if (!formData.alcohol_use) {
+      newErrors.alcohol_use = 'Please select alcohol use.';
+    } else if (!['never', 'occasional', 'regular'].includes(formData.alcohol_use)) {
+      newErrors.alcohol_use = 'Invalid alcohol use selection.';
     }
 
     // 5. Physical Activity Level
-    if (!formData.activity) {
-      newErrors.activity = 'Please select an option.';
+    if (!formData.physical_activity) {
+      newErrors.physical_activity = 'Please select physical activity level.';
+    } else if (!['low', 'moderate', 'high'].includes(formData.physical_activity)) {
+      newErrors.physical_activity = 'Invalid physical activity selection.';
     }
 
-    // 6. Height
+    // 6. Height (cm)
     if (!formData.height || formData.height.toString().trim() === '') {
       newErrors.height = 'Height is required.';
     } else {
       const heightNum = Number(formData.height);
-      if (isNaN(heightNum) || heightNum <= 0 || heightNum > 300) {
-        newErrors.height = 'Please enter a valid height.';
+      if (isNaN(heightNum) || heightNum < 50 || heightNum > 250) {
+        newErrors.height = 'Please enter a valid height (50 - 250 cm).';
       }
     }
 
-    // 7. Weight
+    // 7. Weight (kg)
     if (!formData.weight || formData.weight.toString().trim() === '') {
       newErrors.weight = 'Weight is required.';
     } else {
       const weightNum = Number(formData.weight);
-      if (isNaN(weightNum) || weightNum <= 0 || weightNum > 500) {
-        newErrors.weight = 'Please enter a valid weight.';
+      if (isNaN(weightNum) || weightNum < 10 || weightNum > 300) {
+        newErrors.weight = 'Please enter a valid weight (10 - 300 kg).';
       }
     }
 
-    // 9. Waist Circumference
-    if (!formData.waist || formData.waist.toString().trim() === '') {
-      newErrors.waist = 'Waist circumference is required.';
+    // 8. Waist Circumference (cm)
+    if (!formData.waist_circumference || formData.waist_circumference.toString().trim() === '') {
+      newErrors.waist_circumference = 'Waist circumference is required.';
     } else {
-      const waistNum = Number(formData.waist);
-      if (isNaN(waistNum) || waistNum <= 0 || waistNum > 250) {
-        newErrors.waist = 'Please enter a valid waist circumference.';
+      const waistNum = Number(formData.waist_circumference);
+      if (isNaN(waistNum) || waistNum < 40 || waistNum > 200) {
+        newErrors.waist_circumference = 'Please enter a valid waist circumference (40 - 200 cm).';
       }
     }
 
-    // 10. Systolic Blood Pressure
-    if (!formData.sys_bp || formData.sys_bp.toString().trim() === '') {
-      newErrors.sys_bp = 'Systolic BP is required.';
+    // 9. Systolic Blood Pressure (mmHg)
+    if (!formData.systolic_bp || formData.systolic_bp.toString().trim() === '') {
+      newErrors.systolic_bp = 'Systolic BP is required.';
     } else {
-      const sysNum = Number(formData.sys_bp);
-      if (isNaN(sysNum) || sysNum <= 0 || sysNum > 300) {
-        newErrors.sys_bp = 'Please enter a valid Systolic BP.';
+      const sysNum = Number(formData.systolic_bp);
+      if (isNaN(sysNum) || sysNum < 60 || sysNum > 260) {
+        newErrors.systolic_bp = 'Please enter a valid Systolic BP (60 - 260 mmHg).';
       }
     }
 
-    // 11. Diastolic Blood Pressure
-    if (!formData.dia_bp || formData.dia_bp.toString().trim() === '') {
-      newErrors.dia_bp = 'Diastolic BP is required.';
+    // 10. Diastolic Blood Pressure (mmHg)
+    if (!formData.diastolic_bp || formData.diastolic_bp.toString().trim() === '') {
+      newErrors.diastolic_bp = 'Diastolic BP is required.';
     } else {
-      const diaNum = Number(formData.dia_bp);
-      if (isNaN(diaNum) || diaNum <= 0 || diaNum > 200) {
-        newErrors.dia_bp = 'Please enter a valid Diastolic BP.';
+      const diaNum = Number(formData.diastolic_bp);
+      const sysNum = Number(formData.systolic_bp);
+      if (isNaN(diaNum) || diaNum < 40 || diaNum > 160) {
+        newErrors.diastolic_bp = 'Please enter a valid Diastolic BP (40 - 160 mmHg).';
+      } else if (!isNaN(sysNum) && diaNum >= sysNum) {
+        newErrors.diastolic_bp = 'Diastolic BP must be less than Systolic BP.';
       }
     }
 
-    // 12. Blood Glucose
-    if (!formData.glucose || formData.glucose.toString().trim() === '') {
-      newErrors.glucose = 'Blood glucose is required.';
+    // 11. Blood Glucose (mg/dL)
+    if (!formData.blood_glucose || formData.blood_glucose.toString().trim() === '') {
+      newErrors.blood_glucose = 'Blood glucose is required.';
     } else {
-      const glucoseNum = Number(formData.glucose);
-      if (isNaN(glucoseNum) || glucoseNum <= 0 || glucoseNum > 1000) {
-        newErrors.glucose = 'Please enter a valid blood glucose level.';
+      const glucoseNum = Number(formData.blood_glucose);
+      if (isNaN(glucoseNum) || glucoseNum < 40 || glucoseNum > 600) {
+        newErrors.blood_glucose = 'Please enter a valid blood glucose (40 - 600 mg/dL).';
       }
     }
 
-    // 13. Family History
-    if (!formData.fam_diabetes) {
-      newErrors.fam_diabetes = 'Please select an option.';
+    // 12. Family History
+    if (!formData.family_history_diabetes) {
+      newErrors.family_history_diabetes = 'Please select an option.';
     }
-    if (!formData.fam_hypertension) {
-      newErrors.fam_hypertension = 'Please select an option.';
+    if (!formData.family_history_hypertension) {
+      newErrors.family_history_hypertension = 'Please select an option.';
     }
-    if (!formData.fam_cvd) {
-      newErrors.fam_cvd = 'Please select an option.';
+    if (!formData.family_history_heart_disease) {
+      newErrors.family_history_heart_disease = 'Please select an option.';
     }
 
-    // 14. Previous Diagnosis
+    // 13. Previous Diagnosis
     if (!formData.prev_diabetes) {
       newErrors.prev_diabetes = 'Please select an option.';
     }
@@ -313,15 +325,17 @@ const ScreeningForm = () => {
       newErrors.prev_cvd = 'Please select an option.';
     }
 
-    // 15. BP Medication
+    // 14. Current BP Medication
     if (!formData.on_bp_medication) {
       newErrors.on_bp_medication = 'Please select an option.';
+    } else if (!['yes', 'no'].includes(formData.on_bp_medication)) {
+      newErrors.on_bp_medication = "Selection must be 'yes' or 'no'.";
     }
 
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
@@ -331,42 +345,96 @@ const ScreeningForm = () => {
     } else {
       setErrors({});
       
-      // Ensure Aadhaar fields are stripped out completely
-      const { aadhaar, aadhaarNumber, rawAadhaar, maskedAadhaar, ...sanitizedFormData } = formData;
-      
-      // 1. Calculate risk results for this visit
-      const fakeRisks = getFakeRiskResults(sanitizedFormData);
-      
-      // 2. Append new visit to longitudinal patient history (stores in localStorage)
-      const pId = formData.patientId || `P-${Math.floor(1000 + Math.random() * 9000)}`;
-      addPatientVisit(pId, sanitizedFormData, fakeRisks);
-
-      // 3. Save to offline localStorage queue
-      const record = saveOfflinePatient({
-        ...sanitizedFormData,
-        patientId: pId
-      });
-      setSubmittedData(record);
-
+      const pId = formData.patient_id || `P-${Math.floor(1000 + Math.random() * 9000)}`;
       const ageNum = Number(formData.age);
-      if (ageNum < 18) {
+      const isAdult = ageNum >= 18;
+
+      // Ensure Aadhaar fields are stripped out completely
+      const sanitizedFormData = { ...formData };
+      delete sanitizedFormData.aadhaar;
+      delete sanitizedFormData.aadhaarNumber;
+      delete sanitizedFormData.rawAadhaar;
+      delete sanitizedFormData.maskedAadhaar;
+      
+      // Standardized screening payload conforming to FastAPI ScreeningCreate schema + backward compatible aliases
+      const screeningRecord = {
+        ...sanitizedFormData,
+        patient_id: pId,
+        patientId: pId,
+        patientName: formData.patientName,
+        age: ageNum,
+        gender: formData.gender,
+        smoking_history: formData.smoking_history,
+        alcohol_use: formData.alcohol_use,
+        alcohol: formData.alcohol_use,
+        physical_activity: formData.physical_activity,
+        activity: formData.physical_activity,
+        height: formData.height !== '' ? parseFloat(formData.height) : null,
+        weight: formData.weight !== '' ? parseFloat(formData.weight) : null,
+        bmi: formData.bmi !== '' ? parseFloat(formData.bmi) : null,
+        waist_circumference: formData.waist_circumference !== '' ? parseFloat(formData.waist_circumference) : null,
+        waist: formData.waist_circumference !== '' ? parseFloat(formData.waist_circumference) : null,
+        systolic_bp: formData.systolic_bp !== '' ? parseFloat(formData.systolic_bp) : null,
+        sys_bp: formData.systolic_bp !== '' ? parseFloat(formData.systolic_bp) : null,
+        diastolic_bp: formData.diastolic_bp !== '' ? parseFloat(formData.diastolic_bp) : null,
+        dia_bp: formData.diastolic_bp !== '' ? parseFloat(formData.diastolic_bp) : null,
+        blood_glucose: formData.blood_glucose !== '' ? parseFloat(formData.blood_glucose) : null,
+        glucose: formData.blood_glucose !== '' ? parseFloat(formData.blood_glucose) : null,
+        family_history_diabetes: formData.family_history_diabetes,
+        fam_diabetes: formData.family_history_diabetes,
+        family_history_hypertension: formData.family_history_hypertension,
+        fam_hypertension: formData.family_history_hypertension,
+        family_history_heart_disease: formData.family_history_heart_disease,
+        fam_cvd: formData.family_history_heart_disease,
+        prev_diabetes: formData.prev_diabetes,
+        prev_hypertension: formData.prev_hypertension,
+        prev_cvd: formData.prev_cvd,
+        on_bp_medication: formData.on_bp_medication,
+        symptoms: Array.isArray(formData.symptoms) && formData.symptoms.length > 0 
+          ? formData.symptoms.join(', ') 
+          : (typeof formData.symptoms === 'string' ? formData.symptoms : null),
+        symptomsList: Array.isArray(formData.symptoms) ? formData.symptoms : [],
+        notes: formData.notes || null,
+        prediction_eligible: isAdult
+      };
+
+      // 1. Calculate provisional risk results for adults using client-side edge models (offline capable)
+      const edgeRisks = isAdult ? evaluateEdgeRisk(screeningRecord) : null;
+      screeningRecord.prediction = edgeRisks;
+      screeningRecord.prediction_source = edgeRisks ? 'edge' : null;
+      
+      // 2. Append new visit to longitudinal patient history
+      addPatientVisit(pId, screeningRecord, edgeRisks);
+
+      // 3. Save to durable offline IndexedDB queue
+      const record = await saveOfflinePatient(screeningRecord);
+      notifySyncQueueUpdated({ type: 'record_enqueued', patientId: record.patient_id });
+
+      // 4. If online and authenticated, trigger background sync immediately
+      if (typeof navigator !== 'undefined' && navigator.onLine && isAuthenticated()) {
+        syncPendingScreenings().catch((err) => {
+          console.warn('[ScreeningForm] Immediate background sync warning:', err);
+        });
+      }
+
+      if (!isAdult) {
         setSubmitStatus('underage_referral');
-        console.log('Submitted Pediatric Data (Saved to Offline Queue & History):', {
-          patientId: record.patientId,
-          patientName: record.patientName,
-          age: record.age,
-          gender: record.gender
+        console.log('[ScreeningForm] Submitted pediatric screening (saved to offline queue & history without ML predictions):', {
+          recordId: record.id,
+          patientId: record.patient_id,
+          isAdult: false,
+          queueStatus: record.queue_status
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         setSubmitStatus('success');
-        console.log('Submitted Adult Intake Form Data (Saved to Offline Queue & History):', {
-          patientId: record.patientId,
-          patientName: record.patientName,
-          age: record.age,
-          gender: record.gender
+        console.log('[ScreeningForm] Submitted adult screening (saved to offline queue & history):', {
+          recordId: record.id,
+          patientId: record.patient_id,
+          isAdult: true,
+          queueStatus: record.queue_status
         });
-        navigate('/result', { state: { patientData: record } });
+        navigate('/result', { state: { patientData: record, recordId: record.id } });
       }
     }
   };
@@ -451,6 +519,12 @@ const ScreeningForm = () => {
           </div>
         </div>
       )}
+
+      {/* Clinical Risk Screening Disclaimer */}
+      <div className="clinical-screening-disclaimer">
+        <Info size={18} className="disclaimer-icon" />
+        <span>This is a risk-screening aid, not a diagnosis. Results must be confirmed by a doctor with clinical testing.</span>
+      </div>
 
       <form onSubmit={handleSubmit} noValidate>
         {/* Section 1: Patient Information */}
@@ -553,7 +627,22 @@ const ScreeningForm = () => {
           {aadhaarStatus === 'success' && (
             <div className="patient-verified-container animate-fade-in">
               <div className="patient-verified-grid">
-                <div className="intake-grid intake-grid-3">
+                <div className="intake-grid intake-grid-4">
+                  <div className="intake-field">
+                    <label className="intake-label" htmlFor="patient_id">
+                      Patient ID <span className="intake-unit">(Backend ID)</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="patient_id"
+                      name="patient_id"
+                      value={formData.patient_id}
+                      onChange={handleChange}
+                      className="intake-input"
+                      placeholder="e.g., P-1364"
+                    />
+                  </div>
+
                   <div className="intake-field">
                     <label className="intake-label" htmlFor="patientName">
                       Patient Name <span className="intake-unit">(Verified Identity)</span>
@@ -656,8 +745,8 @@ const ScreeningForm = () => {
                               <tr className={expandedVisitId === visit.visitId ? 'row-expanded' : ''}>
                                 <td style={{ fontWeight: 600 }}>{visit.displayDate}</td>
                                 <td>
-                                  <div>BP: <strong>{visit.sys_bp}/{visit.dia_bp}</strong> mmHg</div>
-                                  <div>Glucose: <strong>{visit.glucose}</strong> mg/dL</div>
+                                  <div>BP: <strong>{visit.systolic_bp ?? visit.sys_bp}/{visit.diastolic_bp ?? visit.dia_bp}</strong> mmHg</div>
+                                  <div>Glucose: <strong>{visit.blood_glucose ?? visit.glucose}</strong> mg/dL</div>
                                 </td>
                                 <td>{renderRiskBadge(visit.riskResults?.diabetes?.riskLevel || 'Medium')}</td>
                                 <td>{renderRiskBadge(visit.riskResults?.hypertension?.riskLevel || 'Medium')}</td>
@@ -683,14 +772,14 @@ const ScreeningForm = () => {
                                     <div className="visit-detail-box">
                                       <div className="visit-detail-grid">
                                         <div><strong>Height / Weight / BMI:</strong> {visit.height}cm / {visit.weight}kg (BMI: {visit.bmi})</div>
-                                        <div><strong>Waist Circumference:</strong> {visit.waist} cm</div>
-                                        <div><strong>Lifestyle:</strong> Smoking History: {visit.smoking_history || visit.tobacco}, Alcohol: {visit.alcohol}, Activity: {visit.activity}</div>
+                                        <div><strong>Waist Circumference:</strong> {visit.waist_circumference ?? visit.waist} cm</div>
+                                        <div><strong>Lifestyle:</strong> Smoking History: {visit.smoking_history || visit.tobacco}, Alcohol: {visit.alcohol_use ?? visit.alcohol}, Activity: {visit.physical_activity ?? visit.activity}</div>
                                         <div>
-                                          <strong>Recorded Diagnoses:</strong> Diabetes: {visit.prev_diabetes === 'yes' ? 'Yes' : 'No'}, HTN: {visit.prev_hypertension === 'yes' ? 'Yes' : 'No'}, CVD: {visit.prev_cvd === 'yes' ? 'Yes' : 'No'}
+                                          <strong>Recorded Diagnoses:</strong> Diabetes: {visit.prev_diabetes === 'yes' ? 'Yes' : 'No'}, HTN: {visit.prev_hypertension === 'yes' ? 'Yes' : 'No'}, CVD: {visit.prev_cvd === 'yes' ? 'Yes' : 'No'}, BP Meds: {visit.on_bp_medication === 'yes' ? 'Yes' : 'No'}
                                         </div>
-                                        {visit.symptoms && visit.symptoms.length > 0 && (
+                                        {visit.symptoms && (Array.isArray(visit.symptoms) ? visit.symptoms.length > 0 : visit.symptoms) && (
                                           <div style={{ gridColumn: '1 / -1' }}>
-                                            <strong>Symptoms Checklist:</strong> {visit.symptoms.join(', ')}
+                                            <strong>Symptoms Checklist:</strong> {Array.isArray(visit.symptoms) ? visit.symptoms.join(', ') : visit.symptoms}
                                           </div>
                                         )}
                                         {visit.notes && (
@@ -761,42 +850,42 @@ const ScreeningForm = () => {
             <div className="intake-field">
               <label className="intake-label">Alcohol Use</label>
               <div className="intake-options-row">
-                <label className={`intake-option-pill ${formData.alcohol === 'never' ? 'selected' : ''} ${errors.alcohol ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="alcohol" value="never" checked={formData.alcohol === 'never'} onChange={handleChange} /> Never
+                <label className={`intake-option-pill ${formData.alcohol_use === 'never' ? 'selected' : ''} ${errors.alcohol_use ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="alcohol_use" value="never" checked={formData.alcohol_use === 'never'} onChange={handleChange} /> Never
                 </label>
-                <label className={`intake-option-pill ${formData.alcohol === 'occasional' ? 'selected' : ''} ${errors.alcohol ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="alcohol" value="occasional" checked={formData.alcohol === 'occasional'} onChange={handleChange} /> Occasional
+                <label className={`intake-option-pill ${formData.alcohol_use === 'occasional' ? 'selected' : ''} ${errors.alcohol_use ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="alcohol_use" value="occasional" checked={formData.alcohol_use === 'occasional'} onChange={handleChange} /> Occasional
                 </label>
-                <label className={`intake-option-pill ${formData.alcohol === 'regular' ? 'selected' : ''} ${errors.alcohol ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="alcohol" value="regular" checked={formData.alcohol === 'regular'} onChange={handleChange} /> Regular User
+                <label className={`intake-option-pill ${formData.alcohol_use === 'regular' ? 'selected' : ''} ${errors.alcohol_use ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="alcohol_use" value="regular" checked={formData.alcohol_use === 'regular'} onChange={handleChange} /> Regular User
                 </label>
               </div>
-              {errors.alcohol && (
+              {errors.alcohol_use && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.alcohol}
+                  <AlertCircle size={14} /> {errors.alcohol_use}
                 </span>
               )}
             </div>
 
             <div className="intake-field">
-              <label className="intake-label" htmlFor="activity">
+              <label className="intake-label" htmlFor="physical_activity">
                 Physical Activity Level
               </label>
               <select 
-                id="activity" 
-                name="activity" 
-                value={formData.activity} 
+                id="physical_activity" 
+                name="physical_activity" 
+                value={formData.physical_activity} 
                 onChange={handleChange}
-                className={`intake-select ${errors.activity ? 'intake-select-error' : ''}`}
+                className={`intake-select ${errors.physical_activity ? 'intake-select-error' : ''}`}
               >
                 <option value="">-- Select Activity Level --</option>
                 <option value="low">Low (Sedentary / Minimal movement)</option>
                 <option value="moderate">Moderate (Walking / Light labor)</option>
                 <option value="high">High (Heavy physical work / Active exercise)</option>
               </select>
-              {errors.activity && (
+              {errors.physical_activity && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.activity}
+                  <AlertCircle size={14} /> {errors.physical_activity}
                 </span>
               )}
             </div>
@@ -863,21 +952,21 @@ const ScreeningForm = () => {
               />
             </div>
             <div className="intake-field">
-              <label className="intake-label" htmlFor="waist">
+              <label className="intake-label" htmlFor="waist_circumference">
                 Waist Circumference <span className="intake-unit">(cm)</span>
               </label>
               <input
                 type="number"
-                id="waist"
-                name="waist"
-                value={formData.waist}
+                id="waist_circumference"
+                name="waist_circumference"
+                value={formData.waist_circumference}
                 onChange={handleChange}
-                className={`intake-input ${errors.waist ? 'intake-input-error' : ''}`}
+                className={`intake-input ${errors.waist_circumference ? 'intake-input-error' : ''}`}
                 placeholder="e.g., 82"
               />
-              {errors.waist && (
+              {errors.waist_circumference && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.waist}
+                  <AlertCircle size={14} /> {errors.waist_circumference}
                 </span>
               )}
             </div>
@@ -892,59 +981,62 @@ const ScreeningForm = () => {
           </div>
           <div className="intake-grid intake-grid-2">
             <div className="intake-field">
-              <label className="intake-label" htmlFor="sys_bp">
+              <label className="intake-label" htmlFor="systolic_bp">
                 Systolic BP <span className="intake-unit">(mmHg)</span>
               </label>
               <input
                 type="number"
-                id="sys_bp"
-                name="sys_bp"
-                value={formData.sys_bp}
+                id="systolic_bp"
+                name="systolic_bp"
+                value={formData.systolic_bp}
                 onChange={handleChange}
-                className={`intake-input ${errors.sys_bp ? 'intake-input-error' : ''}`}
+                className={`intake-input ${errors.systolic_bp ? 'intake-input-error' : ''}`}
                 placeholder="e.g., 120"
               />
-              {errors.sys_bp && (
+              {errors.systolic_bp && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.sys_bp}
+                  <AlertCircle size={14} /> {errors.systolic_bp}
                 </span>
               )}
             </div>
             <div className="intake-field">
-              <label className="intake-label" htmlFor="dia_bp">
+              <label className="intake-label" htmlFor="diastolic_bp">
                 Diastolic BP <span className="intake-unit">(mmHg)</span>
               </label>
               <input
                 type="number"
-                id="dia_bp"
-                name="dia_bp"
-                value={formData.dia_bp}
+                id="diastolic_bp"
+                name="diastolic_bp"
+                value={formData.diastolic_bp}
                 onChange={handleChange}
-                className={`intake-input ${errors.dia_bp ? 'intake-input-error' : ''}`}
+                className={`intake-input ${errors.diastolic_bp ? 'intake-input-error' : ''}`}
                 placeholder="e.g., 80"
               />
-              {errors.dia_bp && (
+              {errors.diastolic_bp && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.dia_bp}
+                  <AlertCircle size={14} /> {errors.diastolic_bp}
                 </span>
               )}
             </div>
             <div className="intake-field" style={{ gridColumn: '1 / -1' }}>
-              <label className="intake-label" htmlFor="glucose">
-                Blood Glucose <span className="intake-unit">(mg/dL)</span>
+              <label className="intake-label" htmlFor="blood_glucose">
+                Random Blood Glucose (RBS) <span className="intake-unit">(mg/dL)</span>
               </label>
               <input
                 type="number"
-                id="glucose"
-                name="glucose"
-                value={formData.glucose}
+                id="blood_glucose"
+                name="blood_glucose"
+                value={formData.blood_glucose}
                 onChange={handleChange}
-                className={`intake-input ${errors.glucose ? 'intake-input-error' : ''}`}
+                className={`intake-input ${errors.blood_glucose ? 'intake-input-error' : ''}`}
                 placeholder="e.g., 110"
               />
-              {errors.glucose && (
+              <span className="intake-field-helper">
+                Capillary glucometer reading taken at any time, regardless of when the patient last ate. Do not enter a fasting-only, 2-hour post-meal or glucose-tolerance test result.
+              </span>
+              {errors.blood_glucose && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.glucose}
+                  <AlertCircle size={14} /> {errors.blood_glucose}
                 </span>
               )}
             </div>
@@ -961,16 +1053,16 @@ const ScreeningForm = () => {
             <div className="intake-field">
               <label className="intake-label">Family History of Diabetes?</label>
               <div className="intake-options-row">
-                <label className={`intake-option-pill ${formData.fam_diabetes === 'yes' ? 'selected' : ''} ${errors.fam_diabetes ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="fam_diabetes" value="yes" checked={formData.fam_diabetes === 'yes'} onChange={handleChange} /> Yes
+                <label className={`intake-option-pill ${formData.family_history_diabetes === 'yes' ? 'selected' : ''} ${errors.family_history_diabetes ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="family_history_diabetes" value="yes" checked={formData.family_history_diabetes === 'yes'} onChange={handleChange} /> Yes
                 </label>
-                <label className={`intake-option-pill ${formData.fam_diabetes === 'no' ? 'selected' : ''} ${errors.fam_diabetes ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="fam_diabetes" value="no" checked={formData.fam_diabetes === 'no'} onChange={handleChange} /> No
+                <label className={`intake-option-pill ${formData.family_history_diabetes === 'no' ? 'selected' : ''} ${errors.family_history_diabetes ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="family_history_diabetes" value="no" checked={formData.family_history_diabetes === 'no'} onChange={handleChange} /> No
                 </label>
               </div>
-              {errors.fam_diabetes && (
+              {errors.family_history_diabetes && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.fam_diabetes}
+                  <AlertCircle size={14} /> {errors.family_history_diabetes}
                 </span>
               )}
             </div>
@@ -978,16 +1070,16 @@ const ScreeningForm = () => {
             <div className="intake-field">
               <label className="intake-label">Family History of Hypertension?</label>
               <div className="intake-options-row">
-                <label className={`intake-option-pill ${formData.fam_hypertension === 'yes' ? 'selected' : ''} ${errors.fam_hypertension ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="fam_hypertension" value="yes" checked={formData.fam_hypertension === 'yes'} onChange={handleChange} /> Yes
+                <label className={`intake-option-pill ${formData.family_history_hypertension === 'yes' ? 'selected' : ''} ${errors.family_history_hypertension ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="family_history_hypertension" value="yes" checked={formData.family_history_hypertension === 'yes'} onChange={handleChange} /> Yes
                 </label>
-                <label className={`intake-option-pill ${formData.fam_hypertension === 'no' ? 'selected' : ''} ${errors.fam_hypertension ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="fam_hypertension" value="no" checked={formData.fam_hypertension === 'no'} onChange={handleChange} /> No
+                <label className={`intake-option-pill ${formData.family_history_hypertension === 'no' ? 'selected' : ''} ${errors.family_history_hypertension ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="family_history_hypertension" value="no" checked={formData.family_history_hypertension === 'no'} onChange={handleChange} /> No
                 </label>
               </div>
-              {errors.fam_hypertension && (
+              {errors.family_history_hypertension && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.fam_hypertension}
+                  <AlertCircle size={14} /> {errors.family_history_hypertension}
                 </span>
               )}
             </div>
@@ -995,16 +1087,16 @@ const ScreeningForm = () => {
             <div className="intake-field">
               <label className="intake-label">Family History of Heart Disease (CVD)?</label>
               <div className="intake-options-row">
-                <label className={`intake-option-pill ${formData.fam_cvd === 'yes' ? 'selected' : ''} ${errors.fam_cvd ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="fam_cvd" value="yes" checked={formData.fam_cvd === 'yes'} onChange={handleChange} /> Yes
+                <label className={`intake-option-pill ${formData.family_history_heart_disease === 'yes' ? 'selected' : ''} ${errors.family_history_heart_disease ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="family_history_heart_disease" value="yes" checked={formData.family_history_heart_disease === 'yes'} onChange={handleChange} /> Yes
                 </label>
-                <label className={`intake-option-pill ${formData.fam_cvd === 'no' ? 'selected' : ''} ${errors.fam_cvd ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="fam_cvd" value="no" checked={formData.fam_cvd === 'no'} onChange={handleChange} /> No
+                <label className={`intake-option-pill ${formData.family_history_heart_disease === 'no' ? 'selected' : ''} ${errors.family_history_heart_disease ? 'intake-pill-error' : ''}`}>
+                  <input type="radio" name="family_history_heart_disease" value="no" checked={formData.family_history_heart_disease === 'no'} onChange={handleChange} /> No
                 </label>
               </div>
-              {errors.fam_cvd && (
+              {errors.family_history_heart_disease && (
                 <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.fam_cvd}
+                  <AlertCircle size={14} /> {errors.family_history_heart_disease}
                 </span>
               )}
             </div>

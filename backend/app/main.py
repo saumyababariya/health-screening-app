@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 # Load .env file from the backend directory (no-op if file is absent)
 load_dotenv()
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -23,10 +24,53 @@ from app.routers.screening_predict import router as screening_predict_router
 # Create all tables
 Base.metadata.create_all(bind=engine)
 
+
+def seed_users():
+    db = SessionLocal()
+    try:
+        if not db.query(User).filter(User.username == "asha001").first():
+            asha = User(
+                user_id="ASHA001",
+                username="asha001",
+                name="Demo ASHA Worker",
+                password_hash=security.get_password_hash("asha123"),
+                role="ASHA",
+            )
+            db.add(asha)
+
+        if not db.query(User).filter(User.username == "supervisor001").first():
+            sup = User(
+                user_id="SUP001",
+                username="supervisor001",
+                name="Demo Supervisor",
+                password_hash=security.get_password_hash("supervisor123"),
+                role="SUPERVISOR",
+            )
+            db.add(sup)
+
+        db.commit()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        db.rollback()
+    finally:
+        db.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Validate critical security configuration before serving requests
+    security.validate_jwt_secret()
+    # Seed initial demo users if not present
+    seed_users()
+    yield
+
+
 app = FastAPI(
     title="ASHA HealthScreen API",
     description="Backend API for the ASHA HealthScreen community screening platform (Hypertension, Diabetes, CVD risk screening)",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # ---------------------------------------------------------------------------
@@ -58,39 +102,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
-
-
-@app.on_event("startup")
-def seed_users():
-    db = SessionLocal()
-    try:
-        if not db.query(User).filter(User.username == "asha001").first():
-            asha = User(
-                user_id="ASHA001",
-                username="asha001",
-                name="Demo ASHA Worker",
-                password_hash=security.get_password_hash("asha123"),
-                role="ASHA",
-            )
-            db.add(asha)
-
-        if not db.query(User).filter(User.username == "supervisor001").first():
-            sup = User(
-                user_id="SUP001",
-                username="supervisor001",
-                name="Demo Supervisor",
-                password_hash=security.get_password_hash("supervisor123"),
-                role="SUPERVISOR",
-            )
-            db.add(sup)
-
-        db.commit()
-    except Exception:
-        import traceback
-        traceback.print_exc()
-        db.rollback()
-    finally:
-        db.close()
 
 
 # Include routers

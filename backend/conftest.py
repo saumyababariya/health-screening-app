@@ -21,6 +21,11 @@ Available fixtures
 ``screening_body``  — reusable valid ScreeningCreate payload (no patient_id)
 """
 
+import os
+
+# Explicit configuration path for automated testing
+os.environ.setdefault("ENVIRONMENT", "test")
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -101,6 +106,20 @@ def client(TestingSessionLocal, _seed_users):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def _ensure_session_db_override(TestingSessionLocal):
+    """Ensures get_db dependency override is restored if a module pops it during teardown."""
+    if get_db not in app.dependency_overrides:
+        def override_get_db():
+            db = TestingSessionLocal()
+            try:
+                yield db
+            finally:
+                db.close()
+        app.dependency_overrides[get_db] = override_get_db
+    yield
 
 
 # ---------------------------------------------------------------------------

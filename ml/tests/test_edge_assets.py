@@ -75,3 +75,25 @@ def test_node_edge_tests_pass():
     r = subprocess.run(["node", "--test", "tests/*.test.js"], cwd=os.path.join(ROOT, "edge"),
                        capture_output=True, text=True, timeout=300, shell=False)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
+
+
+def test_frontend_edge_copies_match_canonical_source():
+    """Verify that frontend/src/edge/ files match canonical edge/ sources exactly."""
+    files = [
+        ("edge/src/adapter.js", "frontend/src/edge/adapter.js"),
+        ("edge/src/errors.js", "frontend/src/edge/errors.js"),
+        ("edge/src/index.js", "frontend/src/edge/index.js"),
+        ("edge/src/models.js", "frontend/src/edge/models.js"),
+        ("edge/src/pyfmt.js", "frontend/src/edge/pyfmt.js"),
+        ("edge/src/scorer.js", "frontend/src/edge/scorer.js"),
+        ("edge/assets/edge_models.json", "frontend/src/edge/edge_models.json"),
+    ]
+    for canon_rel, fe_rel in files:
+        canon_path = os.path.join(ROOT, canon_rel)
+        fe_path = os.path.join(ROOT, fe_rel)
+        assert os.path.exists(canon_path), f"Canonical source missing: {canon_rel}"
+        assert os.path.exists(fe_path), f"Frontend edge copy missing: {fe_rel}"
+        with open(canon_path, "rb") as fc, open(fe_path, "rb") as ff:
+            assert fc.read() == ff.read(), (
+                f"{fe_rel} has drifted from canonical {canon_rel}. Run 'npm run sync:edge' in frontend/"
+            )

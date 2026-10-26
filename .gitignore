@@ -24,3 +24,9 @@ Thumbs.db
 
 # Local SQLite databases
 *.db
+
+# ML intermediate tuning artifacts
+ml/scripts/results/*_tuned_model.pkl
+
+# Accidental root scripts
+/powershell.bat

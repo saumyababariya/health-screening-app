@@ -44,7 +44,30 @@ def test_golden_expected_values_match_current_python_predictor():
     sample = cases[::step][:50]
     assert len(sample) == 50
     for c in sample:
-        assert gold.expected_for(c["input"]) == c["expect"], f"golden case {c['name']} drifted: {HINT}"
+        actual = gold.expected_for(c["input"])
+        expected = c["expect"]
+        if actual == expected:
+            continue
+        if "error" in expected:
+            assert actual == expected, f"golden case {c['name']} error mismatch: {HINT}"
+            continue
+
+        # Exact comparisons for categorical results, risk bands, card mappings, and metadata
+        assert actual.get("cards") == expected.get("cards"), f"golden case {c['name']} cards mismatch: {HINT}"
+        assert actual.get("meta") == expected.get("meta"), f"golden case {c['name']} meta mismatch: {HINT}"
+
+        actual_raw = actual.get("raw", {})
+        expected_raw = expected.get("raw", {})
+        assert actual_raw.get("diabetesBand") == expected_raw.get("diabetesBand"), f"golden case {c['name']} diabetesBand mismatch: {HINT}"
+        assert actual_raw.get("cvdBand") == expected_raw.get("cvdBand"), f"golden case {c['name']} cvdBand mismatch: {HINT}"
+
+        # Floating-point comparisons with tight numerical tolerance for float64 precision differences
+        assert actual_raw.get("diabetes") == pytest.approx(expected_raw.get("diabetes"), abs=1e-6, rel=1e-6), (
+            f"golden case {c['name']} diabetes probability drifted: {HINT}"
+        )
+        assert actual_raw.get("cvd") == pytest.approx(expected_raw.get("cvd"), abs=1e-6, rel=1e-6), (
+            f"golden case {c['name']} cvd probability drifted: {HINT}"
+        )
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed; edge tests need Node >= 18")

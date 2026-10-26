@@ -31,3 +31,4 @@ scikit-learn>=1.7.2
 shap==0.52.0
 shapely==2.1.2
 xgboost==3.4.1
+imbalanced-learn==0.14.2

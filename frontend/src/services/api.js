@@ -172,11 +172,213 @@ export async function predictScreening(screeningId, token = null) {
   return data;
 }
 
+/**
+ * Retrieves the supervisor dashboard overview: GET /api/dashboard/overview.
+ * @param {string} [token] Bearer JWT authentication token
+ * @returns {Promise<Object>} DashboardOverview
+ */
+export async function getDashboardOverview(token = null) {
+  const headers = {
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/dashboard/overview`, {
+    method: 'GET',
+    headers
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = { detail: await response.text() };
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : (typeof data.detail === 'object' ? JSON.stringify(data.detail) : `HTTP ${response.status} Error`)
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
+/**
+ * Retrieves paginated patients prioritized by risk: GET /api/dashboard/patients.
+ * Supports optional filters: risk_level, disease, disease_risk, date_preset, date_from, date_to, q.
+ * @param {Object} [params] Query parameters: { skip, limit, risk_level, disease, disease_risk, date_preset, date_from, date_to, q }
+ * @param {string} [token] Bearer JWT authentication token
+ * @returns {Promise<Object>} PatientPriorityListResponse { total, skip, limit, patients }
+ */
+export async function getDashboardPatients(params = {}, token = null) {
+  const {
+    skip = 0,
+    limit = 20,
+    risk_level,
+    disease,
+    disease_risk,
+    date_preset,
+    date_from,
+    date_to,
+    q
+  } = params;
+
+  const headers = {
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const queryParams = new URLSearchParams({
+    skip: String(skip),
+    limit: String(limit)
+  });
+
+  if (risk_level && typeof risk_level === 'string') {
+    const trimmed = risk_level.trim();
+    if (trimmed !== '' && trimmed !== 'All' && trimmed !== 'All Risks') {
+      queryParams.set('risk_level', trimmed);
+    }
+  }
+
+  if (disease && typeof disease === 'string') {
+    const trimmed = disease.trim();
+    if (trimmed !== '' && trimmed !== 'All') {
+      queryParams.set('disease', trimmed);
+    }
+  }
+
+  if (disease_risk && typeof disease_risk === 'string') {
+    const trimmed = disease_risk.trim();
+    if (trimmed !== '' && trimmed !== 'All') {
+      queryParams.set('disease_risk', trimmed);
+    }
+  }
+
+  if (date_preset && typeof date_preset === 'string') {
+    const trimmed = date_preset.trim();
+    if (trimmed !== '' && trimmed !== 'All') {
+      queryParams.set('date_preset', trimmed);
+    }
+  }
+
+  if (date_from !== null && date_from !== undefined) {
+    const formattedFrom = date_from instanceof Date ? date_from.toISOString() : String(date_from).trim();
+    if (formattedFrom !== '') {
+      queryParams.set('date_from', formattedFrom);
+    }
+  }
+
+  if (date_to !== null && date_to !== undefined) {
+    const formattedTo = date_to instanceof Date ? date_to.toISOString() : String(date_to).trim();
+    if (formattedTo !== '') {
+      queryParams.set('date_to', formattedTo);
+    }
+  }
+
+  if (q !== null && q !== undefined) {
+    const trimmedQ = String(q).trim();
+    if (trimmedQ !== '') {
+      queryParams.set('q', trimmedQ);
+    }
+  }
+
+  const query = queryParams.toString();
+
+  const response = await fetch(`${API_BASE_URL}/api/dashboard/patients?${query}`, {
+    method: 'GET',
+    headers
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = { detail: await response.text() };
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : (typeof data.detail === 'object' ? JSON.stringify(data.detail) : `HTTP ${response.status} Error`)
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
+/**
+ * Retrieves the screening explanation and SHAP factors: GET /api/screenings/{screening_id}/explanation.
+ * @param {string} screeningId Unique screening ID
+ * @param {number} [limit=10] Maximum feature contributions per disease
+ * @param {string} [token] Bearer JWT authentication token
+ * @returns {Promise<Object>} ScreeningExplanationResponse
+ */
+export async function getScreeningExplanation(screeningId, limit = 10, token = null) {
+  const headers = {
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const query = new URLSearchParams({
+    limit: String(limit)
+  }).toString();
+
+  const response = await fetch(`${API_BASE_URL}/api/screenings/${encodeURIComponent(screeningId)}/explanation?${query}`, {
+    method: 'GET',
+    headers
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = { detail: await response.text() };
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : (typeof data.detail === 'object' ? JSON.stringify(data.detail) : `HTTP ${response.status} Error`)
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
 export const api = {
   uploadScreening,
   createPatient,
   getPatient,
   predictScreening,
+  getDashboardOverview,
+  getDashboardPatients,
+  getScreeningExplanation,
   API_BASE_URL
 };
 

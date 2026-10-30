@@ -20,6 +20,7 @@ import {
 } from './storage.js';
 import { uploadScreening, createPatient, getPatient, predictScreening } from './api.js';
 import { getCurrentUser, getAuthToken, isAuthenticated } from './auth.js';
+import { linkPatientId } from './patientHistory.js';
 
 // Configuration
 export const SYNC_CONFIG = {
@@ -96,8 +97,13 @@ export function isRecordEligible(record, forceRetryFailed = false) {
     return true;
   }
 
-  // Synced records: eligible ONLY if they have confirmed server_screening_id but lack authoritative prediction
+  // Synced records: eligible ONLY if they have confirmed server_screening_id, are adult prediction-eligible, but lack authoritative prediction
   if (status === 'synced') {
+    const ageNum = record.age != null ? Number(record.age) : (record.payload?.age != null ? Number(record.payload.age) : null);
+    const isPredictionEligible = record.prediction_eligible !== false && (ageNum === null || ageNum >= 18);
+    if (!isPredictionEligible) {
+      return false; // Under-18 / pediatric screening: permanently ineligible for ML predictions
+    }
     const hasServerScreening = Boolean(record.server_screening_id);
     const lacksAuthoritative = !record.prediction ||
       record.prediction_source === 'edge' ||
@@ -208,7 +214,7 @@ export async function syncPendingScreenings(options = {}) {
     };
   }
 
-  // 3. Check authentication status
+  // 3. Check authentication status and role
   const currentUser = getCurrentUser();
   const token = getAuthToken();
 
@@ -217,6 +223,16 @@ export async function syncPendingScreenings(options = {}) {
     return {
       status: 'unauthenticated',
       message: 'Authentication required for synchronization',
+      syncedCount: 0,
+      failedCount: 0
+    };
+  }
+
+  if (currentUser.role !== 'ASHA') {
+    console.warn('[SyncService] Current user is not an ASHA worker. Role:', currentUser.role);
+    return {
+      status: 'unauthenticated',
+      message: 'ASHA worker credentials required for screening synchronization',
       syncedCount: 0,
       failedCount: 0
     };
@@ -245,6 +261,8 @@ export async function syncPendingScreenings(options = {}) {
 
     console.log(`[SyncService] Starting sync for ${eligibleRecords.length} eligible record(s)...`);
 
+    const resolvedPatientMap = new Map();
+
     for (const record of eligibleRecords) {
       inFlightIds.add(record.id);
 
@@ -265,24 +283,15 @@ export async function syncPendingScreenings(options = {}) {
         // -------------------------------------------------------------------
         // 1. Resolve Patient on Server (Idempotent Pre-Sync Resolution)
         // -------------------------------------------------------------------
-        // Requirements:
-        // - If the queued record already has a confirmed server_patient_id, reuse it.
-        // - Otherwise, verify if candidate ID already exists on the server via GET /api/patients/{id}.
-        // - If candidate ID does not exist on server (404), create patient via POST /api/patients.
-        // - Immediately persist server_patient_id in IndexedDB before uploading the screening,
-        //   so any subsequent failure/retry never creates duplicate patients.
-        //
-        // LIMITATION NOTE (API Idempotency):
-        // The backend POST /api/patients generates a random PID (P-XXXX) and does not support
-        // client-supplied idempotency keys. If a network failure drops the connection after the server
-        // commits the patient but before the response is returned to the client, the orphaned ID cannot
-        // be discovered by lookup without an external unique constraint. Once the response is received,
-        // persisting server_patient_id to IndexedDB guarantees no duplicates on subsequent screening retries.
-        // -------------------------------------------------------------------
         let confirmedPatientId = record.server_patient_id || null;
+        const candidateId = record.patient_id || record.patientId;
+
+        // Check if candidate ID was already resolved during this sync session
+        if (!confirmedPatientId && candidateId && resolvedPatientMap.has(candidateId)) {
+          confirmedPatientId = resolvedPatientMap.get(candidateId);
+        }
 
         if (!confirmedPatientId) {
-          const candidateId = record.patient_id || record.patientId;
           if (candidateId) {
             try {
               const existing = await getPatient(candidateId, token);
@@ -314,9 +323,12 @@ export async function syncPendingScreenings(options = {}) {
             confirmedPatientId = created.patient_id;
           }
 
+          if (candidateId) {
+            resolvedPatientMap.set(candidateId, confirmedPatientId);
+            linkPatientId(candidateId, confirmedPatientId);
+          }
+
           // Persist the confirmed server patient ID to IndexedDB BEFORE attempting screening upload.
-          // This guarantees retry safety: if the screening upload fails or disconnects,
-          // the retry cycle already has server_patient_id and will NEVER call createPatient again!
           await updateScreening(record.id, {
             server_patient_id: confirmedPatientId,
             patient_id: confirmedPatientId,
@@ -331,14 +343,23 @@ export async function syncPendingScreenings(options = {}) {
           record.server_patient_id = confirmedPatientId;
           record.patient_id = confirmedPatientId;
           record.patientId = confirmedPatientId;
+
+          // Propagate confirmed ID to any other in-memory eligible records with the same local patient ID
+          for (const other of eligibleRecords) {
+            if (other.id !== record.id && !other.server_patient_id) {
+              const otherCandidate = other.patient_id || other.patientId;
+              if (otherCandidate === candidateId) {
+                other.server_patient_id = confirmedPatientId;
+                other.patient_id = confirmedPatientId;
+                other.patientId = confirmedPatientId;
+              }
+            }
+          }
         }
 
         // -------------------------------------------------------------------
         // 2. Resolve Screening on Server (Prevent Duplicate Screenings on Retry)
         // -------------------------------------------------------------------
-        // If the record already has a confirmed server_screening_id (e.g. from a prior
-        // partial sync attempt where screening succeeded but prediction timed out),
-        // reuse it directly and do NOT call uploadScreening again.
         let confirmedScreeningId = record.server_screening_id || null;
 
         if (!confirmedScreeningId) {
@@ -359,8 +380,6 @@ export async function syncPendingScreenings(options = {}) {
           }
 
           // Immediately persist server_screening_id in IndexedDB.
-          // This guarantees retry safety: if the subsequent prediction call fails,
-          // the retry cycle reuses confirmedScreeningId without uploading a duplicate screening!
           await updateScreening(record.id, {
             server_screening_id: confirmedScreeningId,
             server_patient_id: confirmedPatientId,
@@ -373,17 +392,27 @@ export async function syncPendingScreenings(options = {}) {
         // -------------------------------------------------------------------
         // 3. Compute Authoritative Server Prediction (POST /api/screenings/:id/predict)
         // -------------------------------------------------------------------
-        // For adult patients (age >= 18), call the real prediction endpoint using
-        // the confirmed server screening ID and the user's valid login token.
         const ageNum = record.age != null ? Number(record.age) : (record.payload?.age != null ? Number(record.payload.age) : null);
         const isPredictionEligible = record.prediction_eligible !== false && (ageNum === null || ageNum >= 18);
 
         let predictionResult = null;
         if (isPredictionEligible) {
-          predictionResult = await predictScreening(confirmedScreeningId, token);
-          if (predictionResult && predictionResult.meta) {
-            predictionResult.meta.source = 'server';
-            predictionResult.meta.screeningId = confirmedScreeningId;
+          try {
+            predictionResult = await predictScreening(confirmedScreeningId, token);
+            if (predictionResult && predictionResult.meta) {
+              predictionResult.meta.source = 'server';
+              predictionResult.meta.screeningId = confirmedScreeningId;
+            }
+          } catch (predErr) {
+            console.warn(`[SyncService] Prediction calculation note for screening ${confirmedScreeningId}:`, predErr.message);
+            // If prediction fails with 422 (e.g. model-intake incompatibility),
+            // the screening record itself was successfully created and recorded on the server.
+            // Retain the provisional edge prediction (or null) and do not reject the screening upload.
+            if (predErr.status === 422) {
+              predictionResult = record.prediction || null;
+            } else {
+              throw predErr;
+            }
           }
         }
 

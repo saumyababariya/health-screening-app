@@ -14,3 +14,25 @@ class DashboardOverview(BaseModel):
     followups_pending: int
     pending_sync: int
     recent_screenings: List[RecentScreening]
+
+class DiseaseRiskSummary(BaseModel):
+    hypertension: Optional[str] = None
+    diabetes: Optional[str] = None
+    cardiovascular: Optional[str] = None
+
+class PatientPriorityItem(BaseModel):
+    patient_id: str
+    name: Optional[str] = None
+    age: Optional[int] = None
+    gender: Optional[str] = None
+    latest_screening_id: Optional[str] = None
+    latest_screening_date: Optional[datetime] = None
+    disease_risks: DiseaseRiskSummary
+    overall_risk_level: str
+    has_prediction: bool
+
+class PatientPriorityListResponse(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    patients: List[PatientPriorityItem]

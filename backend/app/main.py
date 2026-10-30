@@ -4,10 +4,15 @@ Initializes FastAPI app, configures CORS for the frontend,
 seeds demo users, and includes all routers (API routes + /predict).
 """
 import os
-from dotenv import load_dotenv
+import sys
+from pathlib import Path
 
-# Load .env file from the backend directory (no-op if file is absent)
-load_dotenv()
+# Ensure backend directory is in sys.path so 'app' packages resolve regardless of working directory
+_BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(_BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_DIR))
+
+from app.core import config
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI

@@ -3,6 +3,8 @@ from datetime import datetime, timedelta
 import jwt
 import bcrypt
 
+from app.core import config
+
 DEV_SECRET_KEY = "development_secret_key_change_me"
 DEV_ENVIRONMENTS = {"development", "dev", "test", "testing", "local"}
 KNOWN_INSECURE_SECRETS = {

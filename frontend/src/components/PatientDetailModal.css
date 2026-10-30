@@ -1,0 +1,411 @@
+/* PatientDetailModal.css - Polished Accessible Clinical Explanation Modal */
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.modal-dialog {
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-lg, 12px);
+  width: 100%;
+  max-width: 900px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  animation: slideUp 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Modal Header */
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  background-color: var(--color-surface, #ffffff);
+}
+
+.modal-title-area h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--color-text, #1e293b);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-patient-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary, #64748b);
+}
+
+.modal-patient-meta strong {
+  color: var(--color-text, #1e293b);
+}
+
+.modal-close-btn {
+  background: none;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-md, 8px);
+  padding: 8px;
+  color: var(--color-text-secondary, #64748b);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.modal-close-btn:hover {
+  background-color: var(--color-background, #f8fafc);
+  color: var(--color-text, #1e293b);
+  border-color: var(--color-text-secondary, #94a3b8);
+}
+
+/* Modal Body */
+.modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Banners & Badges */
+.history-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  background-color: #fffbeb;
+  border: 1px solid #fef3c7;
+  border-left: 4px solid #f59e0b;
+  border-radius: var(--radius-md, 8px);
+  color: #92400e;
+  font-size: 0.875rem;
+}
+
+[data-theme="dark"] .history-banner {
+  background-color: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #fde68a;
+}
+
+.estimated-fields-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: var(--color-background, #f8fafc);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-md, 8px);
+  font-size: 0.825rem;
+}
+
+.estimated-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background-color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.775rem;
+}
+
+[data-theme="dark"] .estimated-badge {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #94a3b8;
+}
+
+/* Disease Tabs */
+.disease-tabs-nav {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px solid var(--color-border, #e2e8f0);
+  padding-bottom: 0;
+}
+
+.disease-tab-btn {
+  padding: 10px 18px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text-secondary, #64748b);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.disease-tab-btn:hover {
+  color: var(--color-primary, #0284c7);
+}
+
+.disease-tab-btn.active {
+  color: var(--color-primary, #0284c7);
+  border-bottom-color: var(--color-primary, #0284c7);
+}
+
+/* Disease Section Card */
+.disease-section-card {
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-lg, 12px);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.disease-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+
+.disease-method-tag {
+  font-size: 0.775rem;
+  color: var(--color-text-secondary, #64748b);
+  background-color: var(--color-background, #f8fafc);
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border, #e2e8f0);
+}
+
+/* Rule-Based Hypertension Visualizer */
+.rule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 12px 0;
+}
+
+.rule-metric-box {
+  padding: 16px;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--color-border, #e2e8f0);
+  background-color: var(--color-background, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rule-metric-box.threshold-met {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+}
+
+[data-theme="dark"] .rule-metric-box.threshold-met {
+  background-color: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.rule-metric-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text-secondary, #64748b);
+}
+
+.rule-metric-val {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-text, #1e293b);
+}
+
+.rule-threshold-status {
+  font-size: 0.825rem;
+  font-weight: 700;
+}
+
+.status-danger { color: #dc2626; }
+.status-safe { color: #16a34a; }
+
+/* SHAP Diverging Bar Visualizer */
+.shap-visualizer-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shap-legend {
+  display: flex;
+  gap: 20px;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary, #64748b);
+  align-items: center;
+  padding: 8px 12px;
+  background-color: var(--color-background, #f8fafc);
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--color-border, #e2e8f0);
+}
+
+.shap-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.shap-bar-row {
+  display: grid;
+  grid-template-columns: 200px 1fr 110px 130px;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border, #f1f5f9);
+  font-size: 0.85rem;
+}
+
+.shap-feature-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.shap-feature-label {
+  font-weight: 700;
+  color: var(--color-text, #1e293b);
+}
+
+.shap-feature-observed {
+  font-size: 0.775rem;
+  color: var(--color-text-secondary, #64748b);
+}
+
+/* Symmetric Diverging Bar track */
+.shap-diverging-track {
+  height: 22px;
+  background-color: var(--color-background, #f1f5f9);
+  border-radius: 4px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.shap-center-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #94a3b8;
+  z-index: 2;
+}
+
+.shap-bar-fill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.shap-bar-fill.positive {
+  left: 50%;
+  background-color: #ef4444;
+}
+
+.shap-bar-fill.negative {
+  right: 50%;
+  background-color: #10b981;
+}
+
+.shap-val-text {
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.shap-val-text.positive { color: #dc2626; }
+.shap-val-text.negative { color: #059669; }
+
+.shap-direction-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.badge-inc-risk {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.badge-dec-risk {
+  background-color: #d1fae5;
+  color: #047857;
+}
+
+.badge-neutral {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+/* Modal Footer */
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-border, #e2e8f0);
+  background-color: var(--color-background, #f8fafc);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.clinical-disclaimer-text {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary, #64748b);
+  font-style: italic;
+  max-width: 600px;
+}

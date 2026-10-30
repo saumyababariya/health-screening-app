@@ -228,8 +228,36 @@ export const addPatientVisit = (patientId, formData, riskResults = null) => {
   }
 };
 
+/**
+ * Links a local/candidate patient ID to a confirmed server patient ID,
+ * ensuring longitudinal screening history is accessible from both identifiers.
+ * @param {string} oldId Candidate local ID (e.g. 'P-1001')
+ * @param {string} newId Confirmed server ID (e.g. 'P-5855')
+ */
+export const linkPatientId = (oldId, newId) => {
+  if (!oldId || !newId || oldId === newId) return;
+  try {
+    const map = getAllPatientHistoryMap();
+    if (map[oldId] && map[oldId].length > 0) {
+      const existingNew = map[newId] || [];
+      const seenVisitIds = new Set(existingNew.map(v => v.visitId));
+      for (const v of map[oldId]) {
+        if (!seenVisitIds.has(v.visitId)) {
+          existingNew.push({ ...v, patientId: newId, patient_id: newId });
+        }
+      }
+      map[newId] = existingNew;
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(map));
+    }
+  } catch (err) {
+    console.warn('Error linking patient history IDs:', err);
+  }
+};
+
 export default {
   getAllPatientHistoryMap,
   getPatientHistory,
-  addPatientVisit
+  addPatientVisit,
+  linkPatientId
 };
+

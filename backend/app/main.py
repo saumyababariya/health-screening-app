@@ -30,6 +30,15 @@ from app.routers.screening_predict import router as screening_predict_router
 Base.metadata.create_all(bind=engine)
 
 
+def seed_demo_users_enabled() -> bool:
+    """SEED_DEMO_USERS=true/false wins; unset defaults to true only in development-like environments."""
+    flag = os.getenv("SEED_DEMO_USERS")
+    if flag is not None and flag.strip():
+        return flag.strip().lower() in {"1", "true", "yes", "on"}
+    env = (os.getenv("ENVIRONMENT") or os.getenv("APP_ENV") or "").strip().lower()
+    return env in security.DEV_ENVIRONMENTS
+
+
 def seed_users():
     db = SessionLocal()
     try:
@@ -66,8 +75,9 @@ def seed_users():
 async def lifespan(app: FastAPI):
     # Validate critical security configuration before serving requests
     security.validate_jwt_secret()
-    # Seed initial demo users if not present
-    seed_users()
+    # Seed initial demo users if not present (development only unless SEED_DEMO_USERS=true)
+    if seed_demo_users_enabled():
+        seed_users()
     yield
 
 

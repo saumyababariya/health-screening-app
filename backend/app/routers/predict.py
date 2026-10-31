@@ -3,11 +3,14 @@ FastAPI Router for Health Screening Predictions (Week 6 — Task 2)
 Exposes POST /predict endpoint wrapping the HealthScreeningPredictor pipeline.
 Strips identity fields, maps probabilities/SHAP to plain language factors, and includes recommendation lookup.
 """
+import logging
 import math
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException
 from app.schemas.features import PredictRequest, ClinicalIntake
 from app.ml.predictor import HealthScreeningPredictor
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["predict"])
 
@@ -212,5 +215,6 @@ def predict_health_screening(request: PredictRequest) -> Dict[str, Any]:
         # 3. Map to result cards
         return build_result_cards(raw_clinical_data, raw_result)
 
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Prediction error: {str(e)}")
+    except Exception:
+        logger.exception("POST /predict failed")
+        raise HTTPException(status_code=500, detail="Prediction failed. Please try again later.")

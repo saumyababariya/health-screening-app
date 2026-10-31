@@ -15,7 +15,7 @@ def create_screening(screening: ScreeningCreate, db: Session = Depends(get_db), 
     if not patient:
         raise HTTPException(status_code=400, detail="Invalid patient_id")
         
-    sid = f"S-{str(uuid.uuid4().int)[:4]}"
+    sid = f"S-{uuid.uuid4().hex[:12]}"
     
     db_screening = Screening(
         screening_id=sid,

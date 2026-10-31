@@ -4,39 +4,24 @@ Backend API for the ASHA HealthScreen community screening application.
 
 ## Technology
 
-- Python
-- FastAPI
-- Uvicorn
+- Python 3.13, FastAPI, Uvicorn, SQLAlchemy (SQLite by default), PyJWT + bcrypt
+- ML inference: numpy, XGBoost, SHAP (portable v2 models, see `../docs/ml_pipeline.md`)
 
 ## Development Setup
 
-Create virtual environment:
-
-python -m venv .venv
-
-Activate on Windows:
-
-.venv\Scripts\activate
-
-Install dependencies:
-
-pip install -r requirements.txt
-
-Run server:
-
+```bash
+python -m venv venv
+venv\Scripts\activate            # Windows; source venv/bin/activate on Linux/macOS
+pip install -r requirements-dev.txt   # runtime + pytest/httpx; requirements.txt = runtime only
+cp .env.example .env                  # optional, a development .env is created on first start if missing
 uvicorn app.main:app --reload
+```
 
-API:
-
-http://127.0.0.1:8000
-
-Swagger:
-
-http://127.0.0.1:8000/docs
-
-Health check:
-
-http://127.0.0.1:8000/health
+- API: http://127.0.0.1:8000, Swagger: http://127.0.0.1:8000/docs, health: http://127.0.0.1:8000/health
+- Tests: `pytest` (in-memory database; the dev database file is not used by the test client).
+- Demo accounts `asha001` / `supervisor001` are created at startup when `SEED_DEMO_USERS` is true
+  (default only in development environments). Passwords: see the root README. Development only.
+- All variables are listed in `.env.example`.
 
 ## Configuration & Security
 

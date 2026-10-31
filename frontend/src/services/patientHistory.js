@@ -220,7 +220,6 @@ export const addPatientVisit = (patientId, formData, riskResults = null) => {
     map[patientId] = updatedVisits;
 
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(map));
-    console.log(`Saved new screening visit for patient ${patientId} to history (Aadhaar excluded). Total visits: ${updatedVisits.length}`);
     return newVisit;
   } catch (err) {
     console.error('Error adding patient visit to history:', err);

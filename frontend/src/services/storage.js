@@ -201,7 +201,6 @@ export const migrateFromLocalStorage = async () => {
       }
     }
 
-    console.log(`IndexedDB migration finished: ${migrated} migrated, ${skipped} skipped.`);
     return { migrated, skipped };
   } catch (error) {
     console.error('Error during localStorage to IndexedDB migration:', error);
@@ -229,12 +228,6 @@ export const enqueueScreening = async (screeningData) => {
   await ensureMigration();
   const record = buildQueueRecord(screeningData);
   await db.pending_screenings.add(record);
-  console.log('Successfully enqueued screening to IndexedDB:', {
-    id: record.id,
-    patient_id: record.patient_id,
-    queue_status: record.queue_status,
-    created_at: record.created_at
-  });
   return record;
 };
 

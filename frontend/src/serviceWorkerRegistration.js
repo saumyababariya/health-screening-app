@@ -53,7 +53,6 @@ export async function cleanUnsafeDevCacheEntries() {
           }
 
           if (isUnsafe) {
-            console.log('[SW-Client] Purging unsafe dev entry from cache:', req.url);
             await cache.delete(req);
           }
         }
@@ -75,12 +74,9 @@ export function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     const register = () => {
       navigator.serviceWorker.register('/sw.js', { scope: '/' })
-        .then((registration) => {
+        .then(() => {
           if (import.meta.env.DEV) {
-            console.log('[SW] ServiceWorker registered in development mode on', window.location.origin, 'with scope:', registration.scope);
             console.info('[SW] Dev notice: Vite HMR modules, source files (/src/), and API calls strictly bypass service worker cache.');
-          } else {
-            console.log('[SW] ServiceWorker registered successfully with scope:', registration.scope);
           }
         })
         .catch((error) => {

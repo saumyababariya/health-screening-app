@@ -187,7 +187,6 @@ export async function syncPendingScreenings(options = {}) {
 
   // 1. Prevent concurrent sync executions while queueing triggers to preserve retry opportunities
   if (isSyncRunning) {
-    console.log('[SyncService] Sync already in progress, queuing follow-up execution.');
     if (!pendingSyncOptions) {
       pendingSyncOptions = { forceRetryFailed: false };
     }
@@ -205,7 +204,6 @@ export async function syncPendingScreenings(options = {}) {
   // 2. Check network connectivity
   const isOnline = typeof navigator !== 'undefined' && 'onLine' in navigator ? navigator.onLine : true;
   if (!isOnline) {
-    console.log('[SyncService] System is offline. Sync aborted.');
     return {
       status: 'offline',
       message: 'Network is offline',
@@ -255,11 +253,9 @@ export async function syncPendingScreenings(options = {}) {
     summary.totalEligible = eligibleRecords.length;
 
     if (eligibleRecords.length === 0) {
-      console.log('[SyncService] No eligible pending records to synchronize.');
       return summary;
     }
 
-    console.log(`[SyncService] Starting sync for ${eligibleRecords.length} eligible record(s)...`);
 
     const resolvedPatientMap = new Map();
 
@@ -443,7 +439,6 @@ export async function syncPendingScreenings(options = {}) {
           response: { screening_id: confirmedScreeningId }
         });
 
-        console.log(`[SyncService] Record ${record.id} synced successfully (Patient: ${confirmedPatientId}, Server SID: ${confirmedScreeningId}, ML Prediction: ${predictionResult ? 'authoritative' : 'skipped-pediatric'}).`);
       } catch (err) {
         summary.failedCount++;
         const currentRetry = (record.retry_count || 0) + 1;
@@ -553,7 +548,6 @@ export function initSyncQueue() {
   }
 
   onlineListener = () => {
-    console.log('[SyncService] Browser transitioned online. Initiating auto-sync with retry...');
     syncPendingScreenings({ forceRetryFailed: true }).catch((err) => {
       console.warn('[SyncService] Auto-sync on online event encountered an error:', err);
     });

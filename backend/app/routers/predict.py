@@ -6,7 +6,9 @@ Strips identity fields, maps probabilities/SHAP to plain language factors, and i
 import logging
 import math
 from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from app.core.dependencies import get_current_user
+from app.models import User
 from app.schemas.features import PredictRequest, ClinicalIntake
 from app.ml.predictor import HealthScreeningPredictor
 
@@ -196,7 +198,7 @@ def build_result_cards(clinical: dict, raw_result: dict) -> Dict[str, Any]:
 
 
 @router.post("/predict")
-def predict_health_screening(request: PredictRequest) -> Dict[str, Any]:
+def predict_health_screening(request: PredictRequest, current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
     """
     POST /predict
     Exposes the 3-stage health screening prediction pipeline.

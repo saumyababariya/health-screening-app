@@ -8,8 +8,8 @@ Facts below were checked in the code at the time of writing. They describe what 
   `POST /api/patients` and `POST /api/predictions` accept any authenticated role, and `POST /api/screenings/{id}/predict`
   works for any authenticated user. Only `POST /api/screenings` (ASHA) and `/api/dashboard/*` plus
   `GET /api/screenings/{id}/explanation` (supervisor) are role-restricted.
-- **`POST /predict` is unauthenticated.** The frontend does not use it; the backend tests do (they check the response
-  shape). Add `Depends(get_current_user)` and send a token in those tests before real use.
+- **`POST /predict` requires a valid token** (any role). The frontend does not use it; it is a stateless scoring route
+  kept for the backend tests and direct API use.
 - **No rate limiting** on login or any other route.
 - **JWT lasts 24 h by default, no refresh and no revocation.** The frontend keeps it in localStorage.
 - **Minimal audit log:** only successful logins are written to `audit_logs`. Failed logins, patient/screening

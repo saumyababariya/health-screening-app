@@ -50,5 +50,5 @@ After the frontend URL is known, put it into the backend's `CORS_ALLOWED_ORIGINS
 - Memory: the backend imports numpy, XGBoost, SHAP (with scikit-learn, scipy, pandas). NOT VERIFIED that this fits in the
   free tier's 512 MB.
 - `SEED_DEMO_USERS=true` means anyone who reads the README can log in. Use it only for a throw-away demo with fake data.
-- `POST /predict` is unauthenticated, and no per-user data scoping exists. See [known_limitations.md](known_limitations.md).
+- No per-user data scoping exists: any logged-in user can read any patient. See [known_limitations.md](known_limitations.md).
 - Service worker: after a frontend redeploy, users may need one reload to pick up the new precache.

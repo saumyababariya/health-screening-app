@@ -158,7 +158,7 @@ def test_missing_field_raises_value_error(predictor, field):
         predictor.predict({**BASE, field: None})
 
 
-def test_router_passes_no_identity_fields(monkeypatch):
+def test_router_passes_no_identity_fields(monkeypatch, asha_headers):
     calls = []
     real = predict_router.get_predictor()
 
@@ -169,7 +169,8 @@ def test_router_passes_no_identity_fields(monkeypatch):
 
     monkeypatch.setattr(predict_router, "get_predictor", lambda: Spy())
     intake = {k: v for k, v in BASE.items() if k not in ("sex", "currentSmoker", "cigsPerDay", "BMI", "glucose")}
-    r = TestClient(app).post("/predict", json={"patient_identity": IDENTITY, "clinical_intake": intake})
+    r = TestClient(app).post("/predict", json={"patient_identity": IDENTITY, "clinical_intake": intake},
+                                       headers=asha_headers)
     assert r.status_code == 200, r.text
     assert len(calls) == 1
     assert set(calls[0]) == set(ClinicalIntake(**intake).to_raw_dict())
@@ -178,14 +179,14 @@ def test_router_passes_no_identity_fields(monkeypatch):
     assert not [v for v in IDENTITY.values() if v.lower() in text]
 
 
-def test_single_request_latency_after_warmup(predictor):
+def test_single_request_latency_after_warmup(predictor, asha_headers):
     predictor.predict(BASE, generate_shap=True)  # warm-up
     times = []
     for _ in range(20):
         t0 = time.perf_counter()
         predictor.predict(BASE, generate_shap=True)
         times.append(time.perf_counter() - t0)
-    client = TestClient(app)
+    client = TestClient(app, headers=asha_headers)
     body = {"clinical_intake": {k: v for k, v in BASE.items()
                                 if k not in ("sex", "currentSmoker", "cigsPerDay", "BMI", "glucose")}}
     client.post("/predict", json=body)

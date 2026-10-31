@@ -8,6 +8,13 @@ from app.main import app
 
 client = TestClient(app)
 
+
+@pytest.fixture(scope="module", autouse=True)
+def _login(asha_headers):
+    client.headers.update(asha_headers)
+    yield
+    client.headers.pop("Authorization", None)
+
 def test_predict_endpoint_valid_payload_1_normal_case():
     payload = {
         "patient_identity": {
@@ -252,3 +259,9 @@ def test_identity_does_not_change_result():
     with_id = _post(PROFILES["middle_aged"], identity=True)
     without_id = _post(PROFILES["middle_aged"], identity=False)
     assert with_id == without_id
+
+
+def test_predict_requires_token():
+    anon = TestClient(app)
+    assert anon.post("/predict", json={}).status_code == 401
+    assert anon.post("/predict", json={}, headers={"Authorization": "Bearer not-a-token"}).status_code == 401

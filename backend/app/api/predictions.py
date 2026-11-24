@@ -15,7 +15,10 @@ def create_prediction(prediction: PredictionCreate, db: Session = Depends(get_db
     if not screening:
         raise HTTPException(status_code=404, detail="Screening not found")
         
-    pid = f"PR-{uuid.uuid4().hex[:12]}"
+    while True:
+        pid = f"PR-{uuid.uuid4().hex[:12]}"
+        if not db.query(Prediction).filter(Prediction.prediction_id == pid).first():
+            break
     
     db_pred = Prediction(
         prediction_id=pid,

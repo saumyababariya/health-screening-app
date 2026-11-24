@@ -11,6 +11,53 @@ class ScreeningBase(BaseModel):
     smoking_history: str
     alcohol_use: str
     physical_activity: str
+
+    tobacco_type: Optional[str] = None
+    tobacco_usage_history: Optional[str] = None
+    tobacco_other_type: Optional[str] = None
+    alcohol_type: Optional[str] = None
+    alcohol_usage_history: Optional[str] = None
+    alcohol_other_type: Optional[str] = None
+
+    @root_validator(pre=True)
+    def harmonize_lifestyle_fields(cls, values):
+        if not isinstance(values, dict):
+            return values
+        # Harmonize tobacco_usage_history <-> smoking_history
+        t_hist = values.get("tobacco_usage_history")
+        s_hist = values.get("smoking_history")
+        if t_hist:
+            norm_t = str(t_hist).strip().lower()
+            if norm_t in ("no info", "no_info"):
+                values["smoking_history"] = "no_info"
+            else:
+                values["smoking_history"] = norm_t
+        elif s_hist:
+            norm_s = str(s_hist).strip().lower()
+            if norm_s in ("no info", "no_info"):
+                values["smoking_history"] = "no_info"
+                values["tobacco_usage_history"] = "No Info"
+            else:
+                values["smoking_history"] = norm_s
+                values["tobacco_usage_history"] = s_hist
+
+        # Harmonize alcohol_usage_history <-> alcohol_use
+        a_hist = values.get("alcohol_usage_history")
+        a_use = values.get("alcohol_use")
+        if a_hist:
+            norm_a = str(a_hist).strip().lower()
+            if norm_a in ("no info", "no_info"):
+                values["alcohol_use"] = "no_info"
+            else:
+                values["alcohol_use"] = norm_a
+        elif a_use:
+            norm_au = str(a_use).strip().lower()
+            if norm_au in ("no info", "no_info"):
+                values["alcohol_usage_history"] = "No Info"
+            else:
+                values["alcohol_usage_history"] = a_use
+
+        return values
     
     waist_circumference: Optional[float] = None
     systolic_bp: Optional[float] = None
@@ -34,6 +81,10 @@ class ScreeningBase(BaseModel):
 
     @validator('smoking_history')
     def validate_smoking(cls, v):
+        if v is not None:
+            v = str(v).strip().lower()
+            if v in ('no info', 'no_info'):
+                v = 'no_info'
         allowed = ['never', 'former', 'current', 'no_info']
         if v not in allowed:
             raise ValueError(f"smoking_history must be one of {allowed}")

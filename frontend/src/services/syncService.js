@@ -29,6 +29,36 @@ export const SYNC_CONFIG = {
   MAX_RETRIES: 5
 };
 
+export const PATIENT_MAP_STORAGE_KEY = 'health_screening_patient_id_map';
+
+export function getStoredPatientIdMap() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(PATIENT_MAP_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return new Map(Object.entries(parsed));
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[SyncService] Failed to load stored patient ID map:', err);
+  }
+  return new Map();
+}
+
+export function saveStoredPatientIdMap(map) {
+  try {
+    if (typeof localStorage !== 'undefined' && map) {
+      const obj = Object.fromEntries(map);
+      localStorage.setItem(PATIENT_MAP_STORAGE_KEY, JSON.stringify(obj));
+    }
+  } catch (err) {
+    console.warn('[SyncService] Failed to persist patient ID map:', err);
+  }
+}
+
 // Internal synchronization state
 let isSyncRunning = false;
 const inFlightIds = new Set();
@@ -114,7 +144,7 @@ export function isRecordEligible(record, forceRetryFailed = false) {
     return false;
   }
 
-  // Auth errors: only retry after authentication is valid
+  // Auth errors: only retry when authenticated and force retry is requested (e.g. re-login or manual Sync Now)
   if (status === 'auth_error') {
     if (isAuthenticated() && forceRetryFailed) {
       return true;
@@ -257,7 +287,7 @@ export async function syncPendingScreenings(options = {}) {
     }
 
 
-    const resolvedPatientMap = new Map();
+    const resolvedPatientMap = getStoredPatientIdMap();
 
     for (const record of eligibleRecords) {
       inFlightIds.add(record.id);
@@ -282,9 +312,22 @@ export async function syncPendingScreenings(options = {}) {
         let confirmedPatientId = record.server_patient_id || null;
         const candidateId = record.patient_id || record.patientId;
 
-        // Check if candidate ID was already resolved during this sync session
+        // Check if candidate ID was already resolved during this or prior sync sessions
         if (!confirmedPatientId && candidateId && resolvedPatientMap.has(candidateId)) {
-          confirmedPatientId = resolvedPatientMap.get(candidateId);
+          const mappedId = resolvedPatientMap.get(candidateId);
+          try {
+            const existingMapped = await getPatient(mappedId, token);
+            if (existingMapped && existingMapped.patient_id) {
+              confirmedPatientId = existingMapped.patient_id;
+            }
+          } catch (mappedLookupErr) {
+            if (mappedLookupErr.status === 404) {
+              resolvedPatientMap.delete(candidateId);
+              saveStoredPatientIdMap(resolvedPatientMap);
+            } else {
+              throw mappedLookupErr;
+            }
+          }
         }
 
         if (!confirmedPatientId) {
@@ -293,6 +336,8 @@ export async function syncPendingScreenings(options = {}) {
               const existing = await getPatient(candidateId, token);
               if (existing && existing.patient_id) {
                 confirmedPatientId = existing.patient_id;
+                resolvedPatientMap.set(candidateId, confirmedPatientId);
+                saveStoredPatientIdMap(resolvedPatientMap);
               }
             } catch (lookupErr) {
               if (lookupErr.status === 404) {
@@ -321,6 +366,7 @@ export async function syncPendingScreenings(options = {}) {
 
           if (candidateId) {
             resolvedPatientMap.set(candidateId, confirmedPatientId);
+            saveStoredPatientIdMap(resolvedPatientMap);
             linkPatientId(candidateId, confirmedPatientId);
           }
 

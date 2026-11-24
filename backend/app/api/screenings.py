@@ -15,7 +15,10 @@ def create_screening(screening: ScreeningCreate, db: Session = Depends(get_db), 
     if not patient:
         raise HTTPException(status_code=400, detail="Invalid patient_id")
         
-    sid = f"S-{uuid.uuid4().hex[:12]}"
+    while True:
+        sid = f"S-{uuid.uuid4().hex[:12]}"
+        if not db.query(Screening).filter(Screening.screening_id == sid).first():
+            break
     
     db_screening = Screening(
         screening_id=sid,
@@ -27,6 +30,12 @@ def create_screening(screening: ScreeningCreate, db: Session = Depends(get_db), 
         smoking_history=screening.smoking_history,
         alcohol_use=screening.alcohol_use,
         physical_activity=screening.physical_activity,
+        tobacco_type=screening.tobacco_type,
+        tobacco_usage_history=screening.tobacco_usage_history,
+        tobacco_other_type=screening.tobacco_other_type,
+        alcohol_type=screening.alcohol_type,
+        alcohol_usage_history=screening.alcohol_usage_history,
+        alcohol_other_type=screening.alcohol_other_type,
         waist_circumference=screening.waist_circumference,
         systolic_bp=screening.systolic_bp,
         diastolic_bp=screening.diastolic_bp,

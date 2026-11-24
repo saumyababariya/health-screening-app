@@ -16,7 +16,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { getScreeningById, updateScreening, getPendingScreenings } from '../services/storage.js';
-import { subscribeSyncStatus, triggerManualSync } from '../services/syncService.js';
+import { subscribeSyncStatus, triggerManualSync, notifySyncQueueUpdated } from '../services/syncService.js';
 import { evaluateEdgeRisk } from '../services/edgeScorer.js';
 import { predictScreening } from '../services/api.js';
 import { getAuthToken, isAuthenticated } from '../services/auth.js';
@@ -145,6 +145,7 @@ const ScreeningResult = () => {
               syncStatus: 'synced',
               server_screening_id: candScreeningId
             });
+            notifySyncQueueUpdated({ type: 'record_synced', recordId: storedRecord.id });
             setIsSyncing(false);
             setSyncMessage('Authoritative server prediction loaded.');
           }
@@ -473,8 +474,8 @@ const ScreeningResult = () => {
             <div><strong>Blood Pressure:</strong> {patientData.systolic_bp ?? patientData.sys_bp ?? '—'}/{patientData.diastolic_bp ?? patientData.dia_bp ?? '—'} mmHg</div>
             <div><strong>Random Blood Glucose (RBS):</strong> {patientData.blood_glucose ?? patientData.glucose ?? '—'} mg/dL</div>
             <div><strong>Waist Size:</strong> {patientData.waist_circumference ?? patientData.waist ?? '—'} cm</div>
-            <div><strong>Smoking History:</strong> {patientData.smoking_history || patientData.tobacco || 'never'}</div>
-            <div><strong>Alcohol Use:</strong> {patientData.alcohol_use ?? patientData.alcohol ?? 'never'}</div>
+            <div><strong>Tobacco Use:</strong> {patientData.tobacco_usage_history || patientData.smoking_history || patientData.tobacco || 'never'}{patientData.tobacco_type ? ` (${patientData.tobacco_type === 'Other' && patientData.tobacco_other_type ? patientData.tobacco_other_type : patientData.tobacco_type})` : ''}</div>
+            <div><strong>Alcohol Use:</strong> {patientData.alcohol_usage_history || patientData.alcohol_use || patientData.alcohol || 'never'}{patientData.alcohol_type ? ` (${patientData.alcohol_type === 'Other' && patientData.alcohol_other_type ? patientData.alcohol_other_type : patientData.alcohol_type})` : ''}</div>
             <div><strong>Physical Activity:</strong> {patientData.physical_activity ?? patientData.activity ?? 'moderate'}</div>
             {patientData.notes && (
               <div style={{ gridColumn: '1 / -1' }}>

@@ -29,6 +29,29 @@ from app.routers.screening_predict import router as screening_predict_router
 # Create all tables
 Base.metadata.create_all(bind=engine)
 
+def ensure_screening_columns():
+    try:
+        from sqlalchemy import text
+        with engine.connect() as conn:
+            result = conn.execute(text("PRAGMA table_info(screenings)"))
+            existing_cols = {row[1] for row in result.fetchall()}
+            new_columns = [
+                ("tobacco_type", "VARCHAR"),
+                ("tobacco_usage_history", "VARCHAR"),
+                ("tobacco_other_type", "VARCHAR"),
+                ("alcohol_type", "VARCHAR"),
+                ("alcohol_usage_history", "VARCHAR"),
+                ("alcohol_other_type", "VARCHAR"),
+            ]
+            for col_name, col_type in new_columns:
+                if col_name not in existing_cols:
+                    conn.execute(text(f"ALTER TABLE screenings ADD COLUMN {col_name} {col_type}"))
+            conn.commit()
+    except Exception as e:
+        print(f"[DB Migration Note] Could not auto-alter columns: {e}")
+
+ensure_screening_columns()
+
 
 def seed_demo_users_enabled() -> bool:
     """SEED_DEMO_USERS=true/false wins; unset defaults to true only in development-like environments."""

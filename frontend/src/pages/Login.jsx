@@ -13,6 +13,7 @@ import {
   KeyRound
 } from 'lucide-react';
 import { login, getCurrentUser, isAuthenticated } from '../services/auth';
+import { triggerManualSync } from '../services/syncService';
 import './Login.css';
 
 const Login = () => {
@@ -52,6 +53,7 @@ const Login = () => {
         if (result.user.role === 'SUPERVISOR') {
           navigate('/dashboard', { replace: true });
         } else {
+          triggerManualSync(true).catch(e => console.warn('[Login] Auto-sync on login note:', e));
           navigate('/', { replace: true });
         }
       } else {

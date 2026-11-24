@@ -18,6 +18,13 @@ class Screening(Base):
     smoking_history = Column(String, nullable=False)
     alcohol_use = Column(String, nullable=False)
     physical_activity = Column(String, nullable=False)
+
+    tobacco_type = Column(String, nullable=True)
+    tobacco_usage_history = Column(String, nullable=True)
+    tobacco_other_type = Column(String, nullable=True)
+    alcohol_type = Column(String, nullable=True)
+    alcohol_usage_history = Column(String, nullable=True)
+    alcohol_other_type = Column(String, nullable=True)
     
     waist_circumference = Column(Float, nullable=True)
     systolic_bp = Column(Float, nullable=True)

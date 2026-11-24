@@ -21,7 +21,7 @@ import {
   ChevronUp,
   Info
 } from 'lucide-react';
-import { saveOfflinePatient } from '../services/storage';
+import { saveOfflinePatient, getScreeningById } from '../services/storage';
 import { notifySyncQueueUpdated } from '../services/syncService.js';
 import { 
   formatAadhaarNumber, 
@@ -44,6 +44,12 @@ const ScreeningForm = () => {
     patientName: '',
     age: '',
     gender: '',
+    tobacco_type: '',
+    tobacco_usage_history: '',
+    tobacco_other_type: '',
+    alcohol_type: '',
+    alcohol_usage_history: '',
+    alcohol_other_type: '',
     smoking_history: '',
     alcohol_use: '',
     physical_activity: '',
@@ -179,10 +185,46 @@ const ScreeningForm = () => {
       if (name === 'height' || name === 'weight') {
         nextData.bmi = calculateBmi(nextData.height, nextData.weight);
       }
+      if (name === 'tobacco_usage_history') {
+        nextData.smoking_history = value;
+        if (value === 'never' || value === 'no_info') {
+          nextData.tobacco_type = '';
+          nextData.tobacco_other_type = '';
+        }
+      }
+      if (name === 'tobacco_type') {
+        if (value.toLowerCase() !== 'other') {
+          nextData.tobacco_other_type = '';
+        }
+      }
+      if (name === 'alcohol_usage_history') {
+        nextData.alcohol_use = value;
+        if (value === 'never' || value === 'no_info') {
+          nextData.alcohol_type = '';
+          nextData.alcohol_other_type = '';
+        }
+      }
+      if (name === 'alcohol_type') {
+        if (value.toLowerCase() !== 'other') {
+          nextData.alcohol_other_type = '';
+        }
+      }
       return nextData;
     });
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: null }));
+    }
+    if (name === 'tobacco_usage_history' && (value === 'never' || value === 'no_info')) {
+      setErrors(prev => ({ ...prev, tobacco_type: null, tobacco_other_type: null }));
+    }
+    if (name === 'tobacco_type' && value.toLowerCase() !== 'other') {
+      setErrors(prev => ({ ...prev, tobacco_other_type: null }));
+    }
+    if (name === 'alcohol_usage_history' && (value === 'never' || value === 'no_info')) {
+      setErrors(prev => ({ ...prev, alcohol_type: null, alcohol_other_type: null }));
+    }
+    if (name === 'alcohol_type' && value.toLowerCase() !== 'other') {
+      setErrors(prev => ({ ...prev, alcohol_other_type: null }));
     }
   };
 
@@ -219,18 +261,36 @@ const ScreeningForm = () => {
       newErrors.gender = 'Please select gender.';
     }
 
-    // 3. Smoking History (Never, Former, Current, No Info)
-    if (!formData.smoking_history) {
-      newErrors.smoking_history = 'Please select smoking history.';
-    } else if (!['never', 'former', 'current', 'no_info'].includes(formData.smoking_history)) {
-      newErrors.smoking_history = 'Invalid smoking history selection.';
+    // 3. Tobacco Use History (Never, Former, Current, No Info)
+    const tobaccoUsage = formData.tobacco_usage_history || formData.smoking_history;
+    if (!tobaccoUsage) {
+      newErrors.tobacco_usage_history = 'Please select tobacco usage history.';
+    } else if (!['never', 'former', 'current', 'no_info'].includes(tobaccoUsage)) {
+      newErrors.tobacco_usage_history = 'Invalid tobacco usage history selection.';
+    } else if (tobaccoUsage === 'former' || tobaccoUsage === 'current') {
+      if (!formData.tobacco_type || formData.tobacco_type.trim() === '') {
+        newErrors.tobacco_type = 'Please select type of tobacco used.';
+      } else if (formData.tobacco_type.toLowerCase() === 'other') {
+        if (!formData.tobacco_other_type || formData.tobacco_other_type.trim() === '') {
+          newErrors.tobacco_other_type = 'Please specify the type of tobacco.';
+        }
+      }
     }
 
-    // 4. Alcohol Use
-    if (!formData.alcohol_use) {
-      newErrors.alcohol_use = 'Please select alcohol use.';
-    } else if (!['never', 'occasional', 'regular'].includes(formData.alcohol_use)) {
-      newErrors.alcohol_use = 'Invalid alcohol use selection.';
+    // 4. Alcohol Use (Never, Former, Current, No Info)
+    const alcoholUsage = formData.alcohol_usage_history || formData.alcohol_use;
+    if (!alcoholUsage) {
+      newErrors.alcohol_usage_history = 'Please select alcohol usage history.';
+    } else if (!['never', 'former', 'current', 'no_info', 'occasional', 'regular'].includes(alcoholUsage)) {
+      newErrors.alcohol_usage_history = 'Invalid alcohol usage history selection.';
+    } else if (['former', 'current', 'occasional', 'regular'].includes(alcoholUsage)) {
+      if (!formData.alcohol_type || formData.alcohol_type.trim() === '') {
+        newErrors.alcohol_type = 'Please select type of alcohol consumed.';
+      } else if (formData.alcohol_type.toLowerCase() === 'other') {
+        if (!formData.alcohol_other_type || formData.alcohol_other_type.trim() === '') {
+          newErrors.alcohol_other_type = 'Please specify the type of alcohol.';
+        }
+      }
     }
 
     // 5. Physical Activity Level
@@ -364,9 +424,15 @@ const ScreeningForm = () => {
         patientName: formData.patientName,
         age: ageNum,
         gender: formData.gender,
-        smoking_history: formData.smoking_history,
-        alcohol_use: formData.alcohol_use,
-        alcohol: formData.alcohol_use,
+        smoking_history: formData.tobacco_usage_history || formData.smoking_history || 'never',
+        alcohol_use: formData.alcohol_usage_history || formData.alcohol_use || 'never',
+        alcohol: formData.alcohol_usage_history || formData.alcohol_use || 'never',
+        tobacco_type: formData.tobacco_type || null,
+        tobacco_usage_history: formData.tobacco_usage_history || formData.smoking_history || null,
+        tobacco_other_type: formData.tobacco_other_type || null,
+        alcohol_type: formData.alcohol_type || null,
+        alcohol_usage_history: formData.alcohol_usage_history || formData.alcohol_use || null,
+        alcohol_other_type: formData.alcohol_other_type || null,
         physical_activity: formData.physical_activity,
         activity: formData.physical_activity,
         height: formData.height !== '' ? parseFloat(formData.height) : null,
@@ -410,19 +476,40 @@ const ScreeningForm = () => {
       const record = await saveOfflinePatient(screeningRecord);
       notifySyncQueueUpdated({ type: 'record_enqueued', patientId: record.patient_id });
 
-      // 4. If online and authenticated, trigger background sync immediately
+      let finalRecord = record;
+      // 4. If online and authenticated, perform immediate sync to persist record & retrieve authoritative predictions
       if (typeof navigator !== 'undefined' && navigator.onLine && isAuthenticated()) {
-        syncPendingScreenings().catch((err) => {
-          console.warn('[ScreeningForm] Immediate background sync warning:', err);
-        });
+        try {
+          const syncSummary = await syncPendingScreenings({ forceRetryFailed: true });
+          if (syncSummary && syncSummary.syncedCount > 0) {
+            const fresh = await getScreeningById(record.id);
+            if (fresh) {
+              finalRecord = fresh;
+            }
+          }
+        } catch (syncErr) {
+          console.warn('[ScreeningForm] Immediate sync warning:', syncErr);
+        }
       }
 
       if (!isAdult) {
         setSubmitStatus('underage_referral');
+        console.log('[ScreeningForm] Submitted pediatric screening (saved to offline queue & history without ML predictions):', {
+          recordId: finalRecord.id,
+          patientId: finalRecord.patient_id,
+          isAdult: false,
+          queueStatus: finalRecord.queue_status
+        });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         setSubmitStatus('success');
-        navigate('/result', { state: { patientData: record, recordId: record.id } });
+        console.log('[ScreeningForm] Submitted adult screening (saved to offline queue & history):', {
+          recordId: finalRecord.id,
+          patientId: finalRecord.patient_id,
+          isAdult: true,
+          queueStatus: finalRecord.queue_status
+        });
+        navigate('/result', { state: { patientData: finalRecord, recordId: finalRecord.id } });
       }
     }
   };
@@ -761,7 +848,7 @@ const ScreeningForm = () => {
                                       <div className="visit-detail-grid">
                                         <div><strong>Height / Weight / BMI:</strong> {visit.height}cm / {visit.weight}kg (BMI: {visit.bmi})</div>
                                         <div><strong>Waist Circumference:</strong> {visit.waist_circumference ?? visit.waist} cm</div>
-                                        <div><strong>Lifestyle:</strong> Smoking History: {visit.smoking_history || visit.tobacco}, Alcohol: {visit.alcohol_use ?? visit.alcohol}, Activity: {visit.physical_activity ?? visit.activity}</div>
+                                        <div><strong>Lifestyle:</strong> Tobacco: {visit.tobacco_usage_history || visit.smoking_history || visit.tobacco || 'never'}{visit.tobacco_type ? ` (${visit.tobacco_type === 'Other' && visit.tobacco_other_type ? visit.tobacco_other_type : visit.tobacco_type})` : ''}, Alcohol: {visit.alcohol_usage_history || visit.alcohol_use || visit.alcohol || 'never'}{visit.alcohol_type ? ` (${visit.alcohol_type === 'Other' && visit.alcohol_other_type ? visit.alcohol_other_type : visit.alcohol_type})` : ''}, Activity: {visit.physical_activity ?? visit.activity}</div>
                                         <div>
                                           <strong>Recorded Diagnoses:</strong> Diabetes: {visit.prev_diabetes === 'yes' ? 'Yes' : 'No'}, HTN: {visit.prev_hypertension === 'yes' ? 'Yes' : 'No'}, CVD: {visit.prev_cvd === 'yes' ? 'Yes' : 'No'}, BP Meds: {visit.on_bp_medication === 'yes' ? 'Yes' : 'No'}
                                         </div>
@@ -812,47 +899,171 @@ const ScreeningForm = () => {
             <h2 className="intake-card-title">2. Lifestyle Information</h2>
           </div>
           <div className="intake-grid">
+            {/* Tobacco Use History */}
             <div className="intake-field">
-              <label className="intake-label">Smoking History</label>
-              <div className="intake-options-row">
-                <label className={`intake-option-pill ${formData.smoking_history === 'never' ? 'selected' : ''} ${errors.smoking_history ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="smoking_history" value="never" checked={formData.smoking_history === 'never'} onChange={handleChange} /> Never
+              <label className="intake-label" htmlFor="tobacco_type">
+                Tobacco Use History
+              </label>
+
+              <div style={{ marginBottom: '8px' }}>
+                <label className="intake-label-sub" htmlFor="tobacco_type">
+                  Type of Tobacco Used
                 </label>
-                <label className={`intake-option-pill ${formData.smoking_history === 'former' ? 'selected' : ''} ${errors.smoking_history ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="smoking_history" value="former" checked={formData.smoking_history === 'former'} onChange={handleChange} /> Former
-                </label>
-                <label className={`intake-option-pill ${formData.smoking_history === 'current' ? 'selected' : ''} ${errors.smoking_history ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="smoking_history" value="current" checked={formData.smoking_history === 'current'} onChange={handleChange} /> Current
-                </label>
-                <label className={`intake-option-pill ${formData.smoking_history === 'no_info' ? 'selected' : ''} ${errors.smoking_history ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="smoking_history" value="no_info" checked={formData.smoking_history === 'no_info'} onChange={handleChange} /> No Info
-                </label>
+                <select
+                  id="tobacco_type"
+                  name="tobacco_type"
+                  value={formData.tobacco_type}
+                  onChange={handleChange}
+                  className={`intake-select ${errors.tobacco_type ? 'intake-select-error' : ''}`}
+                >
+                  <option value="">-- Select Type of Tobacco --</option>
+                  <option value="Cigarette">Cigarette</option>
+                  <option value="Bidi">Bidi</option>
+                  <option value="Cigar">Cigar</option>
+                  <option value="Hookah">Hookah</option>
+                  <option value="Gutka">Gutka</option>
+                  <option value="Khaini">Khaini</option>
+                  <option value="Paan with tobacco">Paan with tobacco</option>
+                  <option value="Zarda">Zarda</option>
+                  <option value="Other">Other</option>
+                  <option value="No Info">No Info</option>
+                </select>
+                {errors.tobacco_type && (
+                  <span className="intake-error-message">
+                    <AlertCircle size={14} /> {errors.tobacco_type}
+                  </span>
+                )}
               </div>
-              {errors.smoking_history && (
-                <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.smoking_history}
-                </span>
+
+              {formData.tobacco_type && formData.tobacco_type.toLowerCase() === 'other' && (
+                <div style={{ marginBottom: '10px' }} className="animate-fade-in">
+                  <label className="intake-label-sub" htmlFor="tobacco_other_type">
+                    Specify Tobacco Type
+                  </label>
+                  <input
+                    type="text"
+                    id="tobacco_other_type"
+                    name="tobacco_other_type"
+                    value={formData.tobacco_other_type}
+                    onChange={handleChange}
+                    placeholder="e.g. Dokha, Snuff, etc."
+                    className={`intake-input ${errors.tobacco_other_type ? 'intake-input-error' : ''}`}
+                  />
+                  {errors.tobacco_other_type && (
+                    <span className="intake-error-message">
+                      <AlertCircle size={14} /> {errors.tobacco_other_type}
+                    </span>
+                  )}
+                </div>
               )}
+
+              <div>
+                <label className="intake-label-sub">
+                  Usage History
+                </label>
+                <div className="intake-options-row">
+                  <label className={`intake-option-pill ${(formData.tobacco_usage_history || formData.smoking_history) === 'never' ? 'selected' : ''} ${errors.tobacco_usage_history ? 'intake-pill-error' : ''}`}>
+                    <input type="radio" name="tobacco_usage_history" value="never" checked={(formData.tobacco_usage_history || formData.smoking_history) === 'never'} onChange={handleChange} /> Never
+                  </label>
+                  <label className={`intake-option-pill ${(formData.tobacco_usage_history || formData.smoking_history) === 'former' ? 'selected' : ''} ${errors.tobacco_usage_history ? 'intake-pill-error' : ''}`}>
+                    <input type="radio" name="tobacco_usage_history" value="former" checked={(formData.tobacco_usage_history || formData.smoking_history) === 'former'} onChange={handleChange} /> Former
+                  </label>
+                  <label className={`intake-option-pill ${(formData.tobacco_usage_history || formData.smoking_history) === 'current' ? 'selected' : ''} ${errors.tobacco_usage_history ? 'intake-pill-error' : ''}`}>
+                    <input type="radio" name="tobacco_usage_history" value="current" checked={(formData.tobacco_usage_history || formData.smoking_history) === 'current'} onChange={handleChange} /> Current
+                  </label>
+                  <label className={`intake-option-pill ${(formData.tobacco_usage_history || formData.smoking_history) === 'no_info' ? 'selected' : ''} ${errors.tobacco_usage_history ? 'intake-pill-error' : ''}`}>
+                    <input type="radio" name="tobacco_usage_history" value="no_info" checked={(formData.tobacco_usage_history || formData.smoking_history) === 'no_info'} onChange={handleChange} /> No Info
+                  </label>
+                </div>
+                {errors.tobacco_usage_history && (
+                  <span className="intake-error-message">
+                    <AlertCircle size={14} /> {errors.tobacco_usage_history}
+                  </span>
+                )}
+              </div>
             </div>
 
+            {/* Alcohol Use */}
             <div className="intake-field">
-              <label className="intake-label">Alcohol Use</label>
-              <div className="intake-options-row">
-                <label className={`intake-option-pill ${formData.alcohol_use === 'never' ? 'selected' : ''} ${errors.alcohol_use ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="alcohol_use" value="never" checked={formData.alcohol_use === 'never'} onChange={handleChange} /> Never
+              <label className="intake-label" htmlFor="alcohol_type">
+                Alcohol Use
+              </label>
+
+              <div style={{ marginBottom: '8px' }}>
+                <label className="intake-label-sub" htmlFor="alcohol_type">
+                  Type of Alcohol Consumed
                 </label>
-                <label className={`intake-option-pill ${formData.alcohol_use === 'occasional' ? 'selected' : ''} ${errors.alcohol_use ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="alcohol_use" value="occasional" checked={formData.alcohol_use === 'occasional'} onChange={handleChange} /> Occasional
-                </label>
-                <label className={`intake-option-pill ${formData.alcohol_use === 'regular' ? 'selected' : ''} ${errors.alcohol_use ? 'intake-pill-error' : ''}`}>
-                  <input type="radio" name="alcohol_use" value="regular" checked={formData.alcohol_use === 'regular'} onChange={handleChange} /> Regular User
-                </label>
+                <select
+                  id="alcohol_type"
+                  name="alcohol_type"
+                  value={formData.alcohol_type}
+                  onChange={handleChange}
+                  className={`intake-select ${errors.alcohol_type ? 'intake-select-error' : ''}`}
+                >
+                  <option value="">-- Select Type of Alcohol --</option>
+                  <option value="Beer">Beer</option>
+                  <option value="Wine">Wine</option>
+                  <option value="Whisky">Whisky</option>
+                  <option value="Rum">Rum</option>
+                  <option value="Vodka">Vodka</option>
+                  <option value="Brandy">Brandy</option>
+                  <option value="Country Liquor">Country Liquor</option>
+                  <option value="Other">Other</option>
+                  <option value="No Info">No Info</option>
+                </select>
+                {errors.alcohol_type && (
+                  <span className="intake-error-message">
+                    <AlertCircle size={14} /> {errors.alcohol_type}
+                  </span>
+                )}
               </div>
-              {errors.alcohol_use && (
-                <span className="intake-error-message">
-                  <AlertCircle size={14} /> {errors.alcohol_use}
-                </span>
+
+              {formData.alcohol_type && formData.alcohol_type.toLowerCase() === 'other' && (
+                <div style={{ marginBottom: '10px' }} className="animate-fade-in">
+                  <label className="intake-label-sub" htmlFor="alcohol_other_type">
+                    Specify Alcohol Type
+                  </label>
+                  <input
+                    type="text"
+                    id="alcohol_other_type"
+                    name="alcohol_other_type"
+                    value={formData.alcohol_other_type}
+                    onChange={handleChange}
+                    placeholder="e.g. Feni, Toddy, Mahua, etc."
+                    className={`intake-input ${errors.alcohol_other_type ? 'intake-input-error' : ''}`}
+                  />
+                  {errors.alcohol_other_type && (
+                    <span className="intake-error-message">
+                      <AlertCircle size={14} /> {errors.alcohol_other_type}
+                    </span>
+                  )}
+                </div>
               )}
+
+              <div>
+                <label className="intake-label-sub">
+                  Usage History
+                </label>
+                <div className="intake-options-row">
+                  <label className={`intake-option-pill ${(formData.alcohol_usage_history || formData.alcohol_use) === 'never' ? 'selected' : ''} ${errors.alcohol_usage_history ? 'intake-pill-error' : ''}`}>
+                    <input type="radio" name="alcohol_usage_history" value="never" checked={(formData.alcohol_usage_history || formData.alcohol_use) === 'never'} onChange={handleChange} /> Never
+                  </label>
+                  <label className={`intake-option-pill ${(formData.alcohol_usage_history || formData.alcohol_use) === 'former' ? 'selected' : ''} ${errors.alcohol_usage_history ? 'intake-pill-error' : ''}`}>
+                    <input type="radio" name="alcohol_usage_history" value="former" checked={(formData.alcohol_usage_history || formData.alcohol_use) === 'former'} onChange={handleChange} /> Former
+                  </label>
+                  <label className={`intake-option-pill ${(formData.alcohol_usage_history || formData.alcohol_use) === 'current' ? 'selected' : ''} ${errors.alcohol_usage_history ? 'intake-pill-error' : ''}`}>
+                    <input type="radio" name="alcohol_usage_history" value="current" checked={(formData.alcohol_usage_history || formData.alcohol_use) === 'current'} onChange={handleChange} /> Current
+                  </label>
+                  <label className={`intake-option-pill ${(formData.alcohol_usage_history || formData.alcohol_use) === 'no_info' ? 'selected' : ''} ${errors.alcohol_usage_history ? 'intake-pill-error' : ''}`}>
+                    <input type="radio" name="alcohol_usage_history" value="no_info" checked={(formData.alcohol_usage_history || formData.alcohol_use) === 'no_info'} onChange={handleChange} /> No Info
+                  </label>
+                </div>
+                {errors.alcohol_usage_history && (
+                  <span className="intake-error-message">
+                    <AlertCircle size={14} /> {errors.alcohol_usage_history}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="intake-field">

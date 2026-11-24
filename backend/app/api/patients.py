@@ -11,7 +11,10 @@ router = APIRouter(prefix="/patients", tags=["patients"])
 
 @router.post("", response_model=PatientResponse, status_code=status.HTTP_201_CREATED)
 def create_patient(patient: PatientCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    pid = f"P-{uuid.uuid4().hex[:12]}"
+    while True:
+        pid = f"P-{uuid.uuid4().hex[:12]}"
+        if not db.query(Patient).filter(Patient.patient_id == pid).first():
+            break
     db_patient = Patient(
         patient_id=pid,
         name=patient.name,

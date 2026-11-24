@@ -162,6 +162,63 @@ class TestScreeningAPI:
         r = client.post("/api/screenings", json=payload, headers=sup_headers)
         assert r.status_code == 403
 
+    def test_create_screening_with_new_lifestyle_fields(
+        self, client, asha_headers, screening_body
+    ):
+        """POST /api/screenings — stores tobacco and alcohol types and usage history."""
+        pid = _create_patient(client, asha_headers, name="Lifestyle Patient")
+        payload = {
+            **screening_body,
+            "patient_id": pid,
+            "tobacco_type": "Gutka",
+            "tobacco_usage_history": "current",
+            "alcohol_type": "Whisky",
+            "alcohol_usage_history": "former",
+        }
+        r = client.post("/api/screenings", json=payload, headers=asha_headers)
+        assert r.status_code == 201
+        data = r.json()
+        assert data["tobacco_type"] == "Gutka"
+        assert data["tobacco_usage_history"] == "current"
+        assert data["alcohol_type"] == "Whisky"
+        assert data["alcohol_usage_history"] == "former"
+        # Verify backward compatibility fields are harmonized
+        assert data["smoking_history"] == "current"
+        assert data["alcohol_use"] == "former"
+
+        # Verify retrieval via GET /api/screenings/{id}
+        sid = data["screening_id"]
+        get_r = client.get(f"/api/screenings/{sid}", headers=asha_headers)
+        assert get_r.status_code == 200
+        get_data = get_r.json()
+        assert get_data["tobacco_type"] == "Gutka"
+        assert get_data["tobacco_usage_history"] == "current"
+        assert get_data["alcohol_type"] == "Whisky"
+        assert get_data["alcohol_usage_history"] == "former"
+
+    def test_create_screening_with_custom_other_lifestyle_types(
+        self, client, asha_headers, screening_body
+    ):
+        """POST /api/screenings — stores custom other types for tobacco and alcohol."""
+        pid = _create_patient(client, asha_headers, name="Custom Other Lifestyle Patient")
+        payload = {
+            **screening_body,
+            "patient_id": pid,
+            "tobacco_type": "Other",
+            "tobacco_other_type": "Dokha",
+            "tobacco_usage_history": "former",
+            "alcohol_type": "Other",
+            "alcohol_other_type": "Feni",
+            "alcohol_usage_history": "current",
+        }
+        r = client.post("/api/screenings", json=payload, headers=asha_headers)
+        assert r.status_code == 201
+        data = r.json()
+        assert data["tobacco_type"] == "Other"
+        assert data["tobacco_other_type"] == "Dokha"
+        assert data["alcohol_type"] == "Other"
+        assert data["alcohol_other_type"] == "Feni"
+
 
 # ---------------------------------------------------------------------------
 # Prediction CRUD

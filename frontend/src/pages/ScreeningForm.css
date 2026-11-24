@@ -182,6 +182,14 @@
   align-items: center;
 }
 
+.intake-label-sub {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  display: block;
+  margin-bottom: 4px;
+}
+
 .intake-unit {
   font-size: 0.8rem;
   color: var(--color-text-secondary);

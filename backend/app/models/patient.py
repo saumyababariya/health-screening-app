@@ -15,3 +15,4 @@ class Patient(Base):
 
     screenings = relationship("Screening", back_populates="patient")
     follow_ups = relationship("FollowUp", back_populates="patient")
+    attachments = relationship("Attachment", back_populates="patient", cascade="all, delete-orphan")

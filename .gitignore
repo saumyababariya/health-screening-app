@@ -33,6 +33,10 @@ backend/*.db
 backend/*.sqlite
 backend/*.sqlite3
 
+# Uploads & multimodal storage
+uploads/
+backend/uploads/
+
 # IDE & OS
 .vscode/
 .idea/

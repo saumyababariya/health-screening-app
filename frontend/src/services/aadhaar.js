@@ -91,29 +91,68 @@ export const verifyMockAadhaar = async (aadhaarInput) => {
     };
   }
 
-  // 3. Demo Mock Identity Mapping
+  // 3. Demo Mock Identity Mapping with independent static opaque references
   const demoRegistry = {
-    '123456781364': { patientId: 'P-1364', name: 'Test Patient Week7', age: 45, gender: 'female' },
-    '123456789012': { patientId: 'P-1001', name: 'Demo Patient', age: 45, gender: 'female' },
-    '999988887777': { patientId: 'P-1044', name: 'Sunita Sharma', age: 52, gender: 'female' },
-    '111122223333': { patientId: 'P-1081', name: 'Ramesh Kumar', age: 38, gender: 'male' }
+    '123456781364': {
+      mockRegistryRef: 'reg_b0428efde90a418aa32feff86db2420d',
+      legacyPatientId: 'P-1364',
+      name: 'Test Patient Week7',
+      age: 45,
+      gender: 'female'
+    },
+    '123456789012': {
+      mockRegistryRef: 'reg_6eb82ce544334597aee97094f36d4546',
+      legacyPatientId: 'P-1001',
+      name: 'Demo Patient',
+      age: 45,
+      gender: 'female'
+    },
+    '999988887777': {
+      mockRegistryRef: 'reg_841c709bbb1d4257b27d8641fac926fa',
+      legacyPatientId: 'P-1044',
+      name: 'Sunita Sharma',
+      age: 52,
+      gender: 'female'
+    },
+    '111122223333': {
+      mockRegistryRef: 'reg_b65914b5eb074555a1bfd14b0514fdfd',
+      legacyPatientId: 'P-1081',
+      name: 'Ramesh Kumar',
+      age: 38,
+      gender: 'male'
+    }
   };
 
-  const result = demoRegistry[clean] || {
-    patientId: `P-${clean.slice(-4)}`,
-    name: 'Demo Patient',
-    age: 45,
-    gender: 'female'
-  };
+  const demoEntry = demoRegistry[clean];
+  if (demoEntry) {
+    return {
+      success: true,
+      data: {
+        mockRegistryRef: demoEntry.mockRegistryRef,
+        patientId: demoEntry.legacyPatientId,
+        legacyPatientId: demoEntry.legacyPatientId,
+        patientName: demoEntry.name,
+        age: demoEntry.age,
+        gender: demoEntry.gender,
+        maskedAadhaar: maskAadhaarNumber(clean),
+        isRegisteredDemo: true
+      }
+    };
+  }
 
+  // Unregistered mock Aadhaar inputs: Demographic auto-fill is preserved for prototype testing,
+  // but no Aadhaar-derived candidate IDs are generated, and persistent identity resolution is flagged as unavailable.
   return {
     success: true,
     data: {
-      patientId: result.patientId,
-      patientName: result.name,
-      age: result.age,
-      gender: result.gender,
-      maskedAadhaar: maskAadhaarNumber(clean)
+      mockRegistryRef: null,
+      legacyPatientId: null,
+      patientName: 'Demo Patient',
+      age: 45,
+      gender: 'female',
+      maskedAadhaar: maskAadhaarNumber(clean),
+      isRegisteredDemo: false,
+      resolutionUnavailableMessage: 'Persistent identity resolution is unavailable for this unregistered mock Aadhaar number. Complete screening to save offline; persistent attachments require an enrolled registry record.'
     }
   };
 };

@@ -11,6 +11,7 @@ class Patient(Base):
     name = Column(String, nullable=True)
     age = Column(Integer, nullable=True)
     gender = Column(String, nullable=True)
+    identity_reference = Column(String(64), nullable=True, index=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     screenings = relationship("Screening", back_populates="patient")

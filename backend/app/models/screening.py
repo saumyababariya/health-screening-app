@@ -8,6 +8,7 @@ class Screening(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     screening_id = Column(String, unique=True, nullable=False, index=True)
+    client_transaction_id = Column(String(64), unique=True, nullable=True, index=True)
     patient_id = Column(String, ForeignKey("patients.patient_id"), nullable=False)
     asha_user_id = Column(String, ForeignKey("users.user_id"), nullable=False)
     screening_date = Column(DateTime, nullable=False)

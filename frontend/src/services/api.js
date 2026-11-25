@@ -100,6 +100,51 @@ export async function createPatient(payload, token = null) {
 }
 
 /**
+ * Resolves a patient identity idempotently on the backend: POST /api/patients/resolve.
+ * Uses an opaque mockRegistryRef without transmitting Aadhaar numbers or derived values.
+ * @param {Object} payload { identity_reference, name, age, gender }
+ * @param {string} [token] Bearer JWT authentication token
+ * @returns {Promise<Object>} PatientResponse { patient_id, name, age, gender, created_at }
+ */
+export async function resolvePatient(payload, token = null) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/patients/resolve`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = { detail: await response.text() };
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : (Array.isArray(data.detail) ? JSON.stringify(data.detail) : `HTTP ${response.status} Error`)
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
+/**
  * Retrieves a patient by patient_id: GET /api/patients/{patient_id}.
  * @param {string} patientId
  * @param {string} [token]
@@ -127,6 +172,155 @@ export async function getPatient(patientId, token = null) {
   }
 
   return await response.json();
+}
+
+/**
+ * Retrieves paginated patients: GET /api/patients.
+ * Accessible to ASHA workers and supervisors.
+ * Supports pagination (page or skip, limit) and substring search (q).
+ * @param {Object} [params] Query parameters: { page, skip, limit, q }
+ * @param {string} [token] Bearer JWT authentication token
+ * @returns {Promise<{items: Array, total: number, page: number, limit: number, total_pages: number}>}
+ */
+export async function getPatients(params = {}, token = null) {
+  const {
+    page = 1,
+    skip = 0,
+    limit = 20,
+    q = ''
+  } = params;
+
+  const headers = {
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const queryParams = new URLSearchParams({
+    limit: String(limit)
+  });
+
+  if (params.page !== undefined && params.page !== null) {
+    queryParams.set('page', String(page));
+  } else {
+    queryParams.set('skip', String(skip));
+  }
+
+  if (q && String(q).trim() !== '') {
+    queryParams.set('q', String(q).trim());
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/patients?${queryParams.toString()}`, {
+    method: 'GET',
+    headers
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = { detail: await response.text() };
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : (typeof data.detail === 'object' ? JSON.stringify(data.detail) : `HTTP ${response.status} Error`)
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
+/**
+ * Retrieves the authentic ASHA dashboard overview: GET /api/patients/overview.
+ * Contains genuine SQLite metrics, recent patients, and high-risk attention patients.
+ * @param {string} [token] Bearer JWT authentication token
+ * @returns {Promise<{total_patients: number, screened_today: number, high_risk_count: number, recent_patients: Array, attention_required: Array}>}
+ */
+export async function getAshaOverview(token = null) {
+  const headers = {
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/patients/overview`, {
+    method: 'GET',
+    headers
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = { detail: await response.text() };
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : (typeof data.detail === 'object' ? JSON.stringify(data.detail) : `HTTP ${response.status} Error`)
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
+/**
+ * Retrieves a patient's complete longitudinal screening history: GET /api/patients/{patient_id}/history.
+ * @param {string} patientId
+ * @param {string} [token]
+ * @returns {Promise<Object>} PatientHistoryResponse with screenings array
+ */
+export async function getPatientHistory(patientId, token = null) {
+  const headers = {
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/patients/${encodeURIComponent(patientId)}/history`, {
+    method: 'GET',
+    headers
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = { detail: await response.text() };
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : (typeof data.detail === 'object' ? JSON.stringify(data.detail) : `HTTP ${response.status} Error`)
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
 }
 
 /**
@@ -374,7 +568,11 @@ export async function getScreeningExplanation(screeningId, limit = 10, token = n
 export const api = {
   uploadScreening,
   createPatient,
+  resolvePatient,
   getPatient,
+  getPatients,
+  getPatientHistory,
+  getAshaOverview,
   predictScreening,
   getDashboardOverview,
   getDashboardPatients,

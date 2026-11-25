@@ -20,7 +20,8 @@ export const LEGACY_STORAGE_KEY = 'health_screening_offline_queue';
  * @returns {Object} Canonical backend-aligned screening payload
  */
 export const sanitizeScreeningPayload = (data = {}) => {
-  const patientId = data.patient_id || data.patientId || `P-${Math.floor(100000 + Math.random() * 900000)}`;
+  // Never generate fake P-XXXX random IDs for unresolved patients
+  const patientId = data.patient_id || data.patientId || null;
   
   const parseNum = (val) => {
     if (val === '' || val === null || val === undefined) return null;
@@ -44,6 +45,7 @@ export const sanitizeScreeningPayload = (data = {}) => {
 
   const payload = {
     patient_id: patientId,
+    client_transaction_id: data.client_transaction_id || data.local_transaction_id || data.localTransactionId || data.id || data.localId || null,
     age: parseAge(data.age),
     gender: data.gender || null,
     smoking_history: data.smoking_history || data.tobacco_usage_history || data.smoking || 'never',
@@ -97,20 +99,27 @@ export const buildQueueRecord = (data = {}, presetId = null) => {
   const payload = sanitizeScreeningPayload(data);
   const id = presetId || data.id || data.localId || `off_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   const nowIso = data.created_at || data.submittedAt || new Date().toISOString();
-  const queueStatus = data.queue_status || data.syncStatus || 'pending';
+  const queueStatus = data.queue_status || data.syncStatus || (payload.patient_id ? 'pending' : 'identity_unresolved');
   const retryCount = typeof data.retry_count === 'number' ? data.retry_count : 0;
   const lastError = data.last_error || null;
   const patientName = data.patientName || 'Patient';
 
+  const transactionId = data.client_transaction_id || data.local_transaction_id || data.localTransactionId || id;
+  payload.client_transaction_id = transactionId;
+
   return {
     // Primary storage fields
     id,
+    client_transaction_id: transactionId,
     patient_id: payload.patient_id,
     server_patient_id: data.server_patient_id || data.serverPatientId || null,
     server_screening_id: data.server_screening_id || data.serverScreeningId || null,
+    identity_reference: data.identity_reference || null,
     prediction: data.prediction || null,
     prediction_source: data.prediction_source || null,
     queue_status: queueStatus,
+    identity_status: data.identity_status || (payload.patient_id ? 'resolved' : 'identity_unresolved'),
+    unresolved_reason: data.unresolved_reason || null,
     created_at: nowIso,
     retry_count: retryCount,
     last_error: lastError,
@@ -351,6 +360,7 @@ export const getQueueStats = async () => {
   let synced = 0;
   let validationError = 0;
   let authError = 0;
+  let identityUnresolved = 0;
 
   for (const r of records) {
     const s = r.queue_status || r.syncStatus;
@@ -358,6 +368,7 @@ export const getQueueStats = async () => {
     else if (s === 'failed') failed++;
     else if (s === 'validation_error') validationError++;
     else if (s === 'auth_error') authError++;
+    else if (s === 'identity_unresolved') identityUnresolved++;
     else pending++;
   }
 
@@ -368,7 +379,8 @@ export const getQueueStats = async () => {
     failed,
     synced,
     validationError,
-    authError
+    authError,
+    identityUnresolved
   };
 };
 

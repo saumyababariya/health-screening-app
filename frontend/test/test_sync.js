@@ -1311,6 +1311,182 @@ async function runSyncTests() {
     assert.strictEqual(syncInvocations, 1, 'Screening uploaded exactly once despite concurrent triggers');
   });
 
+  // Test 22: Step 6G: Offline screening for mock registry patient recovers identity and syncs
+  await test('Step 6G: Offline screening for mock registry patient recovers identity and syncs', async () => {
+    await clearAllScreenings();
+
+    const mockRef = 'reg_b0428efde90a418aa32feff86db2420d';
+    const txId = 'scr_tx_step6g_test1';
+
+    const enqueued = await enqueueScreening({
+      identity_reference: mockRef,
+      patient_id: null,
+      server_patient_id: null,
+      client_transaction_id: txId,
+      queue_status: 'identity_unresolved',
+      identity_status: 'identity_unresolved',
+      age: 45,
+      gender: 'female',
+      systolic_bp: 120,
+      diastolic_bp: 80
+    });
+
+    let resolveCalled = false;
+    let screeningUploadCalled = false;
+    let receivedTxId = null;
+    let receivedPatientId = null;
+
+    mockFetchHandler = async (url, options = {}) => {
+      const method = (options.method || 'GET').toUpperCase();
+      const body = options.body ? JSON.parse(options.body) : {};
+
+      if (method === 'POST' && url.endsWith('/api/patients/resolve')) {
+        resolveCalled = true;
+        assert.strictEqual(body.identity_reference, mockRef);
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => ({
+            patient_id: 'P-RESOLVED-101',
+            name: 'Demo Patient',
+            age: 45,
+            gender: 'female'
+          })
+        };
+      }
+
+      if (method === 'POST' && url.endsWith('/api/screenings')) {
+        screeningUploadCalled = true;
+        receivedTxId = body.client_transaction_id;
+        receivedPatientId = body.patient_id;
+        return {
+          ok: true,
+          status: 201,
+          headers: { get: () => 'application/json' },
+          json: async () => ({
+            screening_id: 'S-STEP6G-101',
+            status: 'created',
+            client_transaction_id: body.client_transaction_id
+          })
+        };
+      }
+
+      if (method === 'POST' && url.includes('/predict')) {
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => mockPredictionPayload('S-STEP6G-101')
+        };
+      }
+
+      throw new Error(`Unexpected request: ${method} ${url}`);
+    };
+
+    const res = await syncPendingScreenings({ forceRetryFailed: true });
+    assert.strictEqual(res.syncedCount, 1, 'One screening successfully synced');
+    assert.strictEqual(resolveCalled, true, 'POST /api/patients/resolve was called');
+    assert.strictEqual(screeningUploadCalled, true, 'POST /api/screenings was called');
+    assert.strictEqual(receivedTxId, txId, 'Correct client_transaction_id was sent');
+    assert.strictEqual(receivedPatientId, 'P-RESOLVED-101', 'Correct resolved patient_id was sent');
+
+    const finalRecord = await getScreeningById(enqueued.id);
+    assert.strictEqual(finalRecord.queue_status, 'synced');
+    assert.strictEqual(finalRecord.identity_status, 'resolved');
+    assert.strictEqual(finalRecord.server_patient_id, 'P-RESOLVED-101');
+    assert.strictEqual(finalRecord.server_screening_id, 'S-STEP6G-101');
+  });
+
+  // Test 23: Step 6G: Offline screening without mock registry ref remains unresolved and is never uploaded
+  await test('Step 6G: Offline screening without mock registry ref remains unresolved and is never uploaded', async () => {
+    await clearAllScreenings();
+
+    const enqueued = await enqueueScreening({
+      identity_reference: null,
+      patient_id: null,
+      server_patient_id: null,
+      client_transaction_id: 'scr_tx_unresolved_no_ref',
+      queue_status: 'identity_unresolved',
+      identity_status: 'identity_unresolved',
+      age: 45,
+      gender: 'female'
+    });
+
+    mockFetchHandler = async (url, options = {}) => {
+      const method = (options.method || 'GET').toUpperCase();
+      throw new Error(`Forbidden request during unresolved sync: ${method} ${url}`);
+    };
+
+    const res = await syncPendingScreenings({ forceRetryFailed: true });
+    assert.strictEqual(res.syncedCount, 0, 'No screenings synced');
+
+    const finalRecord = await getScreeningById(enqueued.id);
+    assert.strictEqual(finalRecord.queue_status, 'identity_unresolved');
+    assert.strictEqual(finalRecord.identity_status, 'identity_unresolved');
+    assert.strictEqual(finalRecord.server_patient_id, null);
+    assert.strictEqual(finalRecord.server_screening_id, null);
+  });
+
+  // Test 24: Step 6G: Idempotent client_transaction_id is preserved on upload and retries
+  await test('Step 6G: Idempotent client_transaction_id is preserved on upload and retries', async () => {
+    await clearAllScreenings();
+
+    const stableTxId = 'scr_tx_stable_idempotent_123';
+    const enqueued = await enqueueScreening({
+      patient_id: 'P-RESOLVED-101',
+      server_patient_id: 'P-RESOLVED-101',
+      client_transaction_id: stableTxId,
+      queue_status: 'pending',
+      identity_status: 'resolved',
+      age: 45,
+      gender: 'female',
+      systolic_bp: 120
+    });
+
+    const capturedTxIds = [];
+
+    mockFetchHandler = async (url, options = {}) => {
+      const method = (options.method || 'GET').toUpperCase();
+      const body = options.body ? JSON.parse(options.body) : {};
+
+      if (method === 'POST' && url.endsWith('/api/screenings')) {
+        capturedTxIds.push(body.client_transaction_id);
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => ({
+            screening_id: 'S-IDEMPOTENT-200',
+            status: 'created',
+            client_transaction_id: body.client_transaction_id
+          })
+        };
+      }
+
+      if (method === 'POST' && url.includes('/predict')) {
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => mockPredictionPayload('S-IDEMPOTENT-200')
+        };
+      }
+
+      throw new Error(`Unexpected request: ${method} ${url}`);
+    };
+
+    const res = await syncPendingScreenings({ forceRetryFailed: true });
+    assert.strictEqual(res.syncedCount, 1);
+    assert.strictEqual(capturedTxIds.length, 1);
+    assert.strictEqual(capturedTxIds[0], stableTxId, 'Payload carried stable client_transaction_id');
+
+    const finalRecord = await getScreeningById(enqueued.id);
+    assert.strictEqual(finalRecord.queue_status, 'synced');
+    assert.strictEqual(finalRecord.server_screening_id, 'S-IDEMPOTENT-200');
+    assert.strictEqual(finalRecord.client_transaction_id, stableTxId);
+  });
+
   console.log(`\nAll sync tests passed! Passed: ${passed}/${total}`);
 }
 

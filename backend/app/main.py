@@ -42,15 +42,45 @@ def ensure_screening_columns():
                 ("alcohol_type", "VARCHAR"),
                 ("alcohol_usage_history", "VARCHAR"),
                 ("alcohol_other_type", "VARCHAR"),
+                ("client_transaction_id", "VARCHAR(64)"),
             ]
             for col_name, col_type in new_columns:
                 if col_name not in existing_cols:
                     conn.execute(text(f"ALTER TABLE screenings ADD COLUMN {col_name} {col_type}"))
+            # Ensure unique partial index on non-null client_transaction_id for idempotency
+            conn.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_screenings_client_transaction_id "
+                "ON screenings(client_transaction_id) WHERE client_transaction_id IS NOT NULL"
+            ))
             conn.commit()
     except Exception as e:
         print(f"[DB Migration Note] Could not auto-alter columns: {e}")
 
 ensure_screening_columns()
+
+def ensure_patient_columns():
+    try:
+        from sqlalchemy import text
+        with engine.connect() as conn:
+            result = conn.execute(text("PRAGMA table_info(patients)"))
+            existing_cols = {row[1] for row in result.fetchall()}
+            if "identity_reference" not in existing_cols:
+                conn.execute(text("ALTER TABLE patients ADD COLUMN identity_reference VARCHAR(64)"))
+            # Ensure unique partial index for non-null identity_reference
+            conn.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_patients_identity_reference "
+                "ON patients(identity_reference) WHERE identity_reference IS NOT NULL"
+            ))
+            # Reconcile existing unambiguous demo patient P-1364 if not already linked
+            conn.execute(text(
+                "UPDATE patients SET identity_reference = 'reg_b0428efde90a418aa32feff86db2420d' "
+                "WHERE patient_id = 'P-1364' AND identity_reference IS NULL"
+            ))
+            conn.commit()
+    except Exception as e:
+        print(f"[DB Migration Note] Could not auto-alter patient columns: {e}")
+
+ensure_patient_columns()
 
 
 def seed_demo_users_enabled() -> bool:

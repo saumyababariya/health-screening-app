@@ -5,6 +5,7 @@ from app.schemas.prediction import PredictionResponse
 
 class ScreeningBase(BaseModel):
     patient_id: str
+    client_transaction_id: Optional[str] = None
     age: Optional[int] = None
     gender: Optional[str] = None
     

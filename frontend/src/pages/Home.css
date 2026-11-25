@@ -383,6 +383,36 @@
   border-color: var(--color-primary);
 }
 
+/* Expand / Collapse Toggle for Attention Required */
+.btn-toggle-attention {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 16px;
+  margin-top: 4px;
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-normal);
+}
+
+.btn-toggle-attention:hover {
+  background-color: var(--color-primary-lightest);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-toggle-attention:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* Sync Status Box */
 .sync-pill {
   font-size: 0.75rem;
@@ -539,6 +569,47 @@
 .patient-card-footer {
   padding-top: 10px;
   border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-card-attachments {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background-color: var(--color-primary-lightest, #f0f7ff);
+  border: 1px solid var(--color-primary, #2563eb);
+  border-radius: var(--radius-md, 6px);
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.btn-card-attachments:hover {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.card-att-badge.not-synced {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary, #64748b);
+  background-color: var(--color-background, #f1f5f9);
+  border: 1px dashed var(--color-border, #cbd5e1);
+  border-radius: var(--radius-md, 6px);
+  cursor: default;
 }
 
 .btn-card-action {
@@ -548,6 +619,12 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-primary);
+  text-decoration: none;
+  padding: 2px 0;
+}
+
+.btn-card-action:hover {
+  text-decoration: underline;
 }
 
 /* Empty State Card */
@@ -659,4 +736,134 @@
   color: var(--color-text-secondary);
   line-height: 1.4;
   margin: 8px 0 0 0;
+}
+
+/* ASHA Patient Attachments Modal (Layer 1) */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+  animation: attFadeIn 0.15s ease-out;
+}
+
+.asha-att-modal-dialog {
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-lg, 12px);
+  width: 100%;
+  max-width: 820px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  animation: attSlideUp 0.2s ease-out;
+}
+
+@keyframes attFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes attSlideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.asha-att-modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  background-color: var(--color-surface, #ffffff);
+}
+
+.asha-att-patient-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.asha-att-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.asha-att-patient-name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-text, #1e293b);
+}
+
+.asha-att-patient-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.825rem;
+  color: var(--color-text-secondary, #64748b);
+}
+
+.asha-att-patient-meta strong {
+  color: var(--color-text, #1e293b);
+}
+
+.asha-att-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary, #64748b);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radius-md, 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease-in-out;
+  flex-shrink: 0;
+}
+
+.asha-att-close-btn:hover {
+  background-color: var(--color-border-light, #f1f5f9);
+  color: var(--color-text, #1e293b);
+}
+
+.asha-att-modal-body {
+  padding: 16px 20px 24px;
+  overflow-y: auto;
+  max-height: calc(90vh - 90px);
+}
+
+@media (max-width: 640px) {
+  .asha-att-modal-dialog {
+    max-height: 95vh;
+  }
+  .asha-att-modal-header {
+    padding: 12px 14px;
+  }
+  .asha-att-patient-name {
+    font-size: 1.05rem;
+  }
+  .asha-att-patient-meta {
+    font-size: 0.775rem;
+    gap: 4px;
+  }
+  .asha-att-modal-body {
+    padding: 12px 14px 20px;
+  }
 }

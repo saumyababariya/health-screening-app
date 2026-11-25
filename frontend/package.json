@@ -9,7 +9,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "sync:edge": "node scripts/sync-edge.js",
-    "test": "node test/test_auth_service.js && node test/test_storage.js && node test/test_sync.js && node test/test_connectivity_and_count.js && node test/test_sw_precache.js && node test/test_edge_parity.js && node test/test_rbs_wording.js && node test/test_dashboard_integration.js && node test/test_patient_explanation_visualizer.js && node test/test_patient_filter_api.js && node test/test_dashboard_filters.js && node test/test_e2e_scenarios.js && node test/test_lifestyle_enhancements.js",
+    "test": "node test/test_auth_service.js && node test/test_storage.js && node test/test_sync.js && node test/test_connectivity_and_count.js && node test/test_sw_precache.js && node test/test_edge_parity.js && node test/test_rbs_wording.js && node test/test_dashboard_integration.js && node test/test_patient_explanation_visualizer.js && node test/test_patient_filter_api.js && node test/test_dashboard_filters.js && node test/test_e2e_scenarios.js && node test/test_lifestyle_enhancements.js && node test/test_voice_and_attachments.js && node test/test_layer1_e2e_backend.js",
     "preview": "vite preview"
   },
   "dependencies": {

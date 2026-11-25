@@ -20,6 +20,7 @@ import { subscribeSyncStatus, triggerManualSync, notifySyncQueueUpdated } from '
 import { evaluateEdgeRisk } from '../services/edgeScorer.js';
 import { predictScreening } from '../services/api.js';
 import { getAuthToken, isAuthenticated } from '../services/auth.js';
+import PatientAttachments from '../components/PatientAttachments';
 import './ScreeningResult.css';
 
 const ScreeningResult = () => {
@@ -55,9 +56,19 @@ const ScreeningResult = () => {
   const patientData = record || initialPatientData;
   const recordId = initialRecordId || patientData?.id || patientData?.localId;
 
+  const rawPatientId = patientData?.patient_id || patientData?.patientId || null;
+  const isRegisteredPatient = Boolean(
+    rawPatientId &&
+    rawPatientId !== 'P-UNKNOWN-LOCAL' &&
+    !rawPatientId.startsWith('scr_tx_') &&
+    patientData?.queue_status !== 'identity_unresolved' &&
+    patientData?.identity_status !== 'identity_unresolved'
+  );
+
   // Patient display metadata
   const patientMeta = {
-    patientId: patientData?.patient_id || patientData?.patientId || 'P-1001',
+    patientId: rawPatientId,
+    displayPatientId: isRegisteredPatient ? rawPatientId : 'Unresolved (Saved Locally)',
     serverScreeningId: patientData?.server_screening_id || prediction?.meta?.screeningId || null,
     age: patientData?.age || 50,
     gender: patientData?.gender ? patientData.gender.charAt(0).toUpperCase() + patientData.gender.slice(1) : "Female",
@@ -381,7 +392,7 @@ const ScreeningResult = () => {
           </p>
 
           <div className="result-patient-meta">
-            <span><User size={16} /> <strong>Patient ID:</strong> {patientMeta.patientId}</span>
+            <span><User size={16} /> <strong>Patient ID:</strong> {patientMeta.displayPatientId}</span>
             {patientMeta.serverScreeningId && (
               <span><FileCheck size={16} /> <strong>Server Screening ID:</strong> {patientMeta.serverScreeningId}</span>
             )}
@@ -621,6 +632,23 @@ const ScreeningResult = () => {
           </div>
         </div>
       </div>
+
+      {/* Clinical Attachments (Images, PDFs, Voice Recordings) */}
+      {isRegisteredPatient && patientMeta.patientId ? (
+        <PatientAttachments key={patientMeta.patientId} patientId={patientMeta.patientId} />
+      ) : (
+        <div className="card identity-unresolved-banner" style={{ margin: '20px 0', padding: '16px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#b45309' }}>
+            <Info size={20} />
+            <div>
+              <strong>Identity Unresolved (Saved Locally)</strong>
+              <div style={{ fontSize: '0.875rem', marginTop: '4px', color: '#92400e' }}>
+                This screening was recorded offline or without backend patient identity resolution. Clinical attachments will be available once the patient identity is verified and synchronized with the server.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Action Buttons */}
       <div className="result-actions">

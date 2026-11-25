@@ -58,6 +58,16 @@ const Dashboard = () => {
   const [errorStatus, setErrorStatus] = useState(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
+  // Jump to priority patients filtered by High risk
+  const handleFilterHighRisk = () => {
+    setOverallRisk('High');
+    setPageSkip(0);
+    const el = document.getElementById('patient-priority-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   // Stale request tracking ref
   const activeRequestIdRef = useRef(0);
 
@@ -398,7 +408,15 @@ const Dashboard = () => {
           <div className="dash-stat-desc">Total completed screenings</div>
         </div>
 
-        <div className="dash-stat-box">
+        <div 
+          className="dash-stat-box" 
+          onClick={handleFilterHighRisk}
+          style={{ cursor: 'pointer' }}
+          title="Click to view all high-risk patients in Priority List"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleFilterHighRisk(); }}
+        >
           <div className="dash-stat-top">
             <div className="dash-stat-title">High Screening Risk</div>
             <div className="dash-stat-icon-wrapper icon-high">
@@ -408,10 +426,18 @@ const Dashboard = () => {
           <div className="dash-stat-num num-high">
             {overview ? overview.high_screening_risk : (isLoading ? '-' : 0)}
           </div>
-          <div className="dash-stat-desc">Distinct high-risk patients</div>
+          <div className="dash-stat-desc">Distinct high-risk patients &rarr;</div>
         </div>
 
-        <div className="dash-stat-box">
+        <div 
+          className="dash-stat-box" 
+          onClick={handleFilterHighRisk}
+          style={{ cursor: 'pointer' }}
+          title="Click to view all patients requiring follow-up in Priority List"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleFilterHighRisk(); }}
+        >
           <div className="dash-stat-top">
             <div className="dash-stat-title">Follow-ups Pending</div>
             <div className="dash-stat-icon-wrapper icon-med">
@@ -421,7 +447,7 @@ const Dashboard = () => {
           <div className="dash-stat-num num-med">
             {overview ? overview.followups_pending : (isLoading ? '-' : 0)}
           </div>
-          <div className="dash-stat-desc">Waiting for clinical action</div>
+          <div className="dash-stat-desc">Waiting for clinical action &rarr;</div>
         </div>
 
         <div className="dash-stat-box">
@@ -440,19 +466,19 @@ const Dashboard = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginBottom: '28px' }}>
         <section className="dash-card" style={{ marginBottom: 0 }}>
           <div className="dash-card-header">
-            <h2 className="dash-card-title"><Clock size={20} /> Follow-up Monitoring (Sample Workflow)</h2>
+            <h2 className="dash-card-title"><Clock size={20} /> Clinical Action & Follow-up Status</h2>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--color-border)'}}>
-            <span style={{ color: 'var(--color-text-secondary)'}}>Pending Workflow:</span>
-            <strong style={{ color: 'var(--color-text)'}}>7</strong>
+            <span style={{ color: 'var(--color-text-secondary)'}}>High-Risk Cases Pending Follow-up:</span>
+            <strong style={{ color: 'var(--color-danger)'}}>{overview ? overview.followups_pending : '-'}</strong>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--color-border)'}}>
-            <span style={{ color: 'var(--color-text-secondary)'}}>In Progress:</span>
-            <strong style={{ color: 'var(--color-text)'}}>3</strong>
+            <span style={{ color: 'var(--color-text-secondary)'}}>Follow-ups Completed:</span>
+            <strong style={{ color: 'var(--color-green)'}}>{overview ? overview.followups_completed : 0}</strong>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0'}}>
-            <span style={{ color: 'var(--color-text-secondary)'}}>Completed:</span>
-            <strong style={{ color: 'var(--color-text)'}}>21</strong>
+            <span style={{ color: 'var(--color-text-secondary)'}}>Total Screened Patients:</span>
+            <strong style={{ color: 'var(--color-text)'}}>{overview ? overview.patients_screened : '-'}</strong>
           </div>
         </section>
 
@@ -487,12 +513,12 @@ const Dashboard = () => {
         </section>
       </div>
 
-      {/* 4. ASHA Worker Activity (Mock Data) */}
+      {/* 4. ASHA Worker Activity (Live Database Metrics) */}
       <section className="dash-card">
         <div className="dash-card-header">
           <h2 className="dash-card-title">
             <Users size={22} />
-            <span>ASHA Worker Activity (Mock Data)</span>
+            <span>ASHA Worker Activity</span>
           </h2>
         </div>
         <div className="dash-table-wrapper">
@@ -502,28 +528,29 @@ const Dashboard = () => {
                 <th>ASHA Worker</th>
                 <th>Screened</th>
                 <th>High Risk</th>
-                <th>Follow-ups</th>
+                <th>Follow-ups Due</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><strong>Demo ASHA Worker</strong></td>
-                <td>12</td>
-                <td><span style={{color: 'var(--color-danger)', fontWeight: 'bold'}}>3</span></td>
-                <td>2</td>
-              </tr>
-              <tr>
-                <td><strong>ASHA Worker 02</strong></td>
-                <td>9</td>
-                <td><span style={{color: 'var(--color-danger)', fontWeight: 'bold'}}>1</span></td>
-                <td>3</td>
-              </tr>
-              <tr>
-                <td><strong>ASHA Worker 03</strong></td>
-                <td>15</td>
-                <td><span style={{color: 'var(--color-danger)', fontWeight: 'bold'}}>2</span></td>
-                <td>1</td>
-              </tr>
+              {overview?.asha_activity && overview.asha_activity.length > 0 ? (
+                overview.asha_activity.map((worker) => (
+                  <tr key={worker.user_id}>
+                    <td>
+                      <strong>{worker.name}</strong>{' '}
+                      <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>({worker.user_id})</span>
+                    </td>
+                    <td>{worker.screened_count}</td>
+                    <td><span style={{ color: 'var(--color-danger)', fontWeight: 'bold' }}>{worker.high_risk_count}</span></td>
+                    <td>{worker.followups_count}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="4" style={{ textAlign: 'center', color: 'var(--color-text-secondary)' }}>
+                    No ASHA screening activity recorded yet.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -673,7 +700,7 @@ const Dashboard = () => {
       </section>
 
       {/* 7. Patient Priority List Table (Live Real Data) */}
-      <section className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
+      <section id="patient-priority-section" className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
         <div className="dash-card-header" style={{ padding: '20px 24px 14px 24px', margin: 0 }}>
           <h2 className="dash-card-title">
             <Activity size={22} />

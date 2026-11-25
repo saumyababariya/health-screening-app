@@ -7,13 +7,22 @@ class RecentScreening(BaseModel):
     patient_id: str
     asha_user_id: str
     screening_date: datetime
-    
+
+class AshaWorkerActivityItem(BaseModel):
+    user_id: str
+    name: str
+    screened_count: int
+    high_risk_count: int
+    followups_count: int
+
 class DashboardOverview(BaseModel):
     patients_screened: int
     high_screening_risk: int
     followups_pending: int
+    followups_completed: int = 0
     pending_sync: int
     recent_screenings: List[RecentScreening]
+    asha_activity: List[AshaWorkerActivityItem] = []
 
 class DiseaseRiskSummary(BaseModel):
     hypertension: Optional[str] = None

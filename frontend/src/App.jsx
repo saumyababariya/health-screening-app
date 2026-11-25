@@ -5,8 +5,11 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import Home from './pages/Home';
 import ScreeningForm from './pages/ScreeningForm';
+import VoiceIntake from './pages/VoiceIntake';
 import ScreeningResult from './pages/ScreeningResult';
 import Dashboard from './pages/Dashboard';
+import PatientHistory from './pages/PatientHistory';
+import AttachmentsPage from './pages/AttachmentsPage';
 import { ROLES } from './services/auth';
 import { initSyncQueue } from './services/syncService.js';
 
@@ -47,7 +50,14 @@ function App() {
           {/* ASHA-Only Protected Routes */}
           <Route element={<ProtectedRoute allowedRoles={[ROLES.ASHA]} />}>
             <Route path="/screening" element={<ScreeningForm />} />
+            <Route path="/voice-screening" element={<VoiceIntake />} />
             <Route path="/result" element={<ScreeningResult />} />
+          </Route>
+
+          {/* Shared Clinical Records Protected Routes (ASHA & Supervisor) */}
+          <Route element={<ProtectedRoute allowedRoles={[ROLES.ASHA, ROLES.SUPERVISOR]} />}>
+            <Route path="/history" element={<PatientHistory />} />
+            <Route path="/attachments" element={<AttachmentsPage />} />
           </Route>
 
           {/* Supervisor-Only Protected Route */}

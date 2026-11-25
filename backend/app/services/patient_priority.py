@@ -87,6 +87,7 @@ def get_latest_screenings_subquery(db: Session):
             Screening.screening_date.label("screening_date"),
             Screening.age.label("screening_age"),
             Screening.gender.label("screening_gender"),
+            Screening.asha_user_id.label("asha_user_id"),
             func.row_number().over(
                 partition_by=Screening.patient_id,
                 order_by=(Screening.screening_date.desc().nullslast(), Screening.id.desc())
@@ -122,6 +123,61 @@ def get_high_risk_patient_count(db: Session) -> int:
         .scalar()
     )
     return count or 0
+
+
+def get_followups_due_count(db: Session, asha_user_id: Optional[str] = None) -> int:
+    """
+    Canonical follow-up calculation:
+    A patient has a follow-up due if their latest completed screening (rn=1) contains
+    at least one High prediction for diabetes, hypertension, or cardiovascular disease,
+    AND there is no completed follow-up action recorded for that latest screening.
+
+    If a follow-up action is subsequently completed in follow_ups, or if the patient receives
+    a subsequent screening visit where the risk level is no longer High, they are excluded.
+    """
+    from app.models.follow_up import FollowUp
+    latest_screenings = get_latest_screenings_subquery(db)
+
+    completed_followup_subquery = (
+        db.query(FollowUp.screening_id)
+        .filter(FollowUp.status == "completed")
+        .subquery()
+    )
+
+    query = (
+        db.query(func.count(distinct(latest_screenings.c.patient_id)))
+        .select_from(latest_screenings)
+        .join(
+            Prediction,
+            Prediction.screening_id == latest_screenings.c.screening_id
+        )
+        .outerjoin(
+            completed_followup_subquery,
+            completed_followup_subquery.c.screening_id == latest_screenings.c.screening_id
+        )
+        .filter(
+            latest_screenings.c.rn == 1,
+            Prediction.risk_level == "High",
+            Prediction.disease.in_(CANONICAL_DISEASES),
+            completed_followup_subquery.c.screening_id.is_(None)
+        )
+    )
+
+    if asha_user_id:
+        query = query.filter(latest_screenings.c.asha_user_id == asha_user_id)
+
+    return query.scalar() or 0
+
+
+def get_completed_followups_count(db: Session, asha_user_id: Optional[str] = None) -> int:
+    """
+    Counts distinct patients with a completed follow-up record.
+    """
+    from app.models.follow_up import FollowUp
+    query = db.query(func.count(distinct(FollowUp.patient_id))).filter(FollowUp.status == "completed")
+    if asha_user_id:
+        query = query.filter(FollowUp.assigned_to == asha_user_id)
+    return query.scalar() or 0
 
 
 def get_patient_priority_list(

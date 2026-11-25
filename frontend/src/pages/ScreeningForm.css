@@ -767,3 +767,123 @@
   line-height: 1.35;
   margin-top: 4px;
 }
+
+/* Patient Attachments Lookup Section (Layer 1) */
+.patient-attachments-lookup-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.attachments-lookup-header {
+  margin-bottom: 12px;
+}
+
+.attachments-lookup-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.attachments-lookup-icon {
+  color: var(--color-primary);
+}
+
+.attachments-lookup-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.attachments-lookup-desc {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.attachments-lookup-desc strong {
+  color: var(--color-text);
+}
+
+.patient-attachments-lookup-section .patient-attachments-card {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+}
+
+.patient-reg-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm, 4px);
+}
+
+.patient-reg-badge.verified {
+  background-color: var(--color-success-bg, #ecfdf5);
+  color: var(--color-success, #059669);
+  border: 1px solid var(--color-success-border, #a7f3d0);
+}
+
+.patient-reg-badge.pending {
+  background-color: var(--color-warning-bg, #fffbeb);
+  color: var(--color-warning, #b45309);
+  border: 1px solid var(--color-warning-border, #fde68a);
+}
+
+.att-unregistered-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background-color: var(--color-background, #f8fafc);
+  border: 1px dashed var(--color-border, #cbd5e1);
+  border-radius: var(--radius-md, 8px);
+  padding: 16px;
+  margin-top: 10px;
+}
+
+.att-unregistered-banner .unregistered-icon {
+  color: var(--color-warning, #f59e0b);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.att-unregistered-banner .unregistered-text {
+  flex: 1;
+}
+
+.att-unregistered-banner .unregistered-text strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--color-text, #1e293b);
+  margin-bottom: 4px;
+}
+
+.att-unregistered-banner .unregistered-text p {
+  margin: 0;
+  font-size: 0.825rem;
+  color: var(--color-text-secondary, #64748b);
+  line-height: 1.4;
+}
+
+.btn-retry-registration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-primary, #2563eb);
+  color: var(--color-primary, #2563eb);
+  padding: 6px 12px;
+  border-radius: var(--radius-md, 6px);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.btn-retry-registration:hover:not(:disabled) {
+  background-color: var(--color-primary-lightest, #eff6ff);
+}

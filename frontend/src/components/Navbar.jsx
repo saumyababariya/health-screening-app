@@ -12,7 +12,9 @@ import {
   Wifi,
   WifiOff,
   RefreshCw,
-  CheckCircle2
+  CheckCircle2,
+  History,
+  Paperclip
 } from 'lucide-react';
 import { getCurrentUser, logout } from '../services/auth';
 import { useSyncQueue } from '../hooks/useSyncQueue.js';
@@ -105,15 +107,41 @@ const Navbar = ({ theme, toggleTheme }) => {
                       <span>Results</span>
                     </NavLink>
                   </li>
+                  <li>
+                    <NavLink to="/history" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+                      <History size={16} />
+                      <span>Patient History</span>
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/attachments" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+                      <Paperclip size={16} />
+                      <span>Attachments</span>
+                    </NavLink>
+                  </li>
                 </>
               )}
               {user.role === 'SUPERVISOR' && (
-                <li>
-                  <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link nav-link-supervisor')}>
-                    <LayoutDashboard size={16} />
-                    <span>Supervisor Dashboard</span>
-                  </NavLink>
-                </li>
+                <>
+                  <li>
+                    <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link nav-link-supervisor')}>
+                      <LayoutDashboard size={16} />
+                      <span>Supervisor Dashboard</span>
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/history" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+                      <History size={16} />
+                      <span>Patient History</span>
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/attachments" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+                      <Paperclip size={16} />
+                      <span>Attachments</span>
+                    </NavLink>
+                  </li>
+                </>
               )}
             </ul>
 

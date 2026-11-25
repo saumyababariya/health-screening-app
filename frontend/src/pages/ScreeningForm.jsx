@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   User, 
   Activity, 
@@ -19,8 +19,13 @@ import {
   FileClock,
   ChevronDown,
   ChevronUp,
-  Info
+  Info,
+  Mic,
+  Sparkles,
+  Paperclip,
+  RefreshCw
 } from 'lucide-react';
+import PatientAttachments from '../components/PatientAttachments';
 import { saveOfflinePatient, getScreeningById } from '../services/storage';
 import { notifySyncQueueUpdated } from '../services/syncService.js';
 import { 
@@ -30,45 +35,94 @@ import {
 } from '../services/aadhaar';
 import { 
   getPatientHistory, 
-  addPatientVisit 
+  addPatientVisit,
+  linkPatientId
 } from '../services/patientHistory';
 import { evaluateEdgeRisk } from '../services/edgeScorer.js';
-import { syncPendingScreenings } from '../services/syncService.js';
-import { isAuthenticated } from '../services/auth.js';
+import { syncPendingScreenings, getStoredPatientIdMap, saveStoredPatientIdMap } from '../services/syncService.js';
+import { isAuthenticated, getAuthToken } from '../services/auth.js';
+import { getPatient, resolvePatient } from '../services/api.js';
 import './ScreeningForm.css';
 
 const ScreeningForm = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    patient_id: '',
-    patientName: '',
-    age: '',
-    gender: '',
-    tobacco_type: '',
-    tobacco_usage_history: '',
-    tobacco_other_type: '',
-    alcohol_type: '',
-    alcohol_usage_history: '',
-    alcohol_other_type: '',
-    smoking_history: '',
-    alcohol_use: '',
-    physical_activity: '',
-    height: '',
-    weight: '',
-    bmi: '',
-    waist_circumference: '',
-    systolic_bp: '',
-    diastolic_bp: '',
-    blood_glucose: '',
-    family_history_diabetes: '',
-    family_history_hypertension: '',
-    family_history_heart_disease: '',
-    prev_diabetes: '',
-    prev_hypertension: '',
-    prev_cvd: '',
-    on_bp_medication: '',
-    symptoms: [],
-    notes: ''
+  const location = useLocation();
+  const prefill = location.state?.prefill || null;
+  const isVoiceAssisted = Boolean(prefill);
+
+  const [formData, setFormData] = useState(() => {
+    const base = {
+      patient_id: '',
+      patientName: '',
+      age: '',
+      gender: '',
+      tobacco_type: '',
+      tobacco_usage_history: '',
+      tobacco_other_type: '',
+      alcohol_type: '',
+      alcohol_usage_history: '',
+      alcohol_other_type: '',
+      smoking_history: '',
+      alcohol_use: '',
+      physical_activity: '',
+      height: '',
+      weight: '',
+      bmi: '',
+      waist_circumference: '',
+      systolic_bp: '',
+      diastolic_bp: '',
+      blood_glucose: '',
+      family_history_diabetes: '',
+      family_history_hypertension: '',
+      family_history_heart_disease: '',
+      prev_diabetes: '',
+      prev_hypertension: '',
+      prev_cvd: '',
+      on_bp_medication: '',
+      symptoms: [],
+      notes: ''
+    };
+
+    if (prefill) {
+      if (prefill.patient_id) base.patient_id = prefill.patient_id;
+      if (prefill.age !== undefined && prefill.age !== null && prefill.age !== '') base.age = prefill.age;
+      if (prefill.gender) base.gender = prefill.gender.toLowerCase();
+      if (prefill.smoking_history) {
+        base.smoking_history = prefill.smoking_history.toLowerCase();
+        base.tobacco_usage_history = prefill.smoking_history.toLowerCase();
+      }
+      if (prefill.alcohol_use) {
+        base.alcohol_use = prefill.alcohol_use.toLowerCase();
+        base.alcohol_usage_history = prefill.alcohol_use.toLowerCase();
+      }
+      if (prefill.physical_activity) base.physical_activity = prefill.physical_activity.toLowerCase();
+      if (prefill.height) base.height = prefill.height;
+      if (prefill.weight) base.weight = prefill.weight;
+      if (prefill.height && prefill.weight) {
+        const hm = Number(prefill.height) / 100;
+        const wm = Number(prefill.weight);
+        if (hm > 0 && wm > 0) base.bmi = (wm / (hm * hm)).toFixed(2);
+      } else if (prefill.bmi) {
+        base.bmi = prefill.bmi;
+      }
+      if (prefill.waist_circumference) base.waist_circumference = prefill.waist_circumference;
+      if (prefill.systolic_bp) base.systolic_bp = prefill.systolic_bp;
+      if (prefill.diastolic_bp) base.diastolic_bp = prefill.diastolic_bp;
+      if (prefill.blood_glucose) base.blood_glucose = prefill.blood_glucose;
+      if (prefill.family_history_diabetes) base.family_history_diabetes = prefill.family_history_diabetes.toLowerCase();
+      if (prefill.family_history_hypertension) base.family_history_hypertension = prefill.family_history_hypertension.toLowerCase();
+      if (prefill.family_history_heart_disease) base.family_history_heart_disease = prefill.family_history_heart_disease.toLowerCase();
+      if (prefill.prev_diabetes) base.prev_diabetes = prefill.prev_diabetes.toLowerCase();
+      if (prefill.prev_hypertension) base.prev_hypertension = prefill.prev_hypertension.toLowerCase();
+      if (prefill.prev_cvd) base.prev_cvd = prefill.prev_cvd.toLowerCase();
+      if (prefill.on_bp_medication) base.on_bp_medication = prefill.on_bp_medication.toLowerCase();
+      if (prefill.symptoms) {
+        base.symptoms = Array.isArray(prefill.symptoms) ? prefill.symptoms : [prefill.symptoms];
+      }
+      if (prefill.notes) base.notes = prefill.notes;
+    }
+
+    return base;
   });
 
   const [aadhaarInput, setAadhaarInput] = useState('');
@@ -77,6 +131,87 @@ const ScreeningForm = () => {
   const [verifiedMaskedAadhaar, setVerifiedMaskedAadhaar] = useState('');
   const [patientHistory, setPatientHistory] = useState([]);
   const [expandedVisitId, setExpandedVisitId] = useState(null);
+
+  // Patient backend registration state for safe Layer 1 attachments access
+  // status: 'idle' | 'checking' | 'registered' | 'unregistered' | 'error'
+  const [patientRegistrationState, setPatientRegistrationState] = useState({
+    status: 'idle',
+    serverPatientId: null,
+    message: ''
+  });
+  const [isRegisteringPatient, setIsRegisteringPatient] = useState(false);
+  const [activeMockRegistryRef, setActiveMockRegistryRef] = useState(null);
+
+  // Helper to resolve or register patient idempotently using opaque mockRegistryRef
+  const resolveOrRegisterPatient = async (registryRef, candidateData) => {
+    if (!registryRef) {
+      return {
+        success: false,
+        isUnregisteredDemo: true,
+        message: candidateData.resolutionUnavailableMessage || 'Persistent identity resolution is unavailable for this unregistered mock Aadhaar number. Complete screening to save offline; attachments require a registered identity.'
+      };
+    }
+
+    const token = getAuthToken();
+    const storedMap = getStoredPatientIdMap();
+
+    // 1. Check local cache by registryRef (opaque key, NOT Aadhaar-derived)
+    if (storedMap.has(registryRef)) {
+      const cachedId = storedMap.get(registryRef);
+      if (token && typeof navigator !== 'undefined' && navigator.onLine) {
+        try {
+          const verified = await getPatient(cachedId, token);
+          if (verified && verified.patient_id) {
+            return { success: true, serverPatientId: verified.patient_id };
+          }
+        } catch (e) {
+          if (e.status !== 404) {
+            return { success: true, serverPatientId: cachedId };
+          }
+          // If 404, stored mapping is stale; remove and proceed to resolve
+          storedMap.delete(registryRef);
+          saveStoredPatientIdMap(storedMap);
+        }
+      } else {
+        return { success: true, serverPatientId: cachedId };
+      }
+    }
+
+    // 2. Resolve or register patient on backend via POST /api/patients/resolve
+    if (token && typeof navigator !== 'undefined' && navigator.onLine) {
+      try {
+        const resolved = await resolvePatient({
+          identity_reference: registryRef,
+          name: candidateData.patientName,
+          age: Number(candidateData.age),
+          gender: candidateData.gender
+        }, token);
+
+        if (resolved && resolved.patient_id) {
+          storedMap.set(registryRef, resolved.patient_id);
+          saveStoredPatientIdMap(storedMap);
+          if (candidateData.legacyPatientId) {
+            linkPatientId(candidateData.legacyPatientId, resolved.patient_id);
+          }
+          return { success: true, serverPatientId: resolved.patient_id };
+        }
+      } catch (err) {
+        console.error('[ScreeningForm] Failed to resolve patient on server:', err);
+        return {
+          success: false,
+          error: err.message || 'Server error resolving patient identity.',
+          canRetry: true
+        };
+      }
+    }
+
+    // 3. Offline mode or unauthenticated
+    return {
+      success: false,
+      isOffline: true,
+      message: 'Patient identity could not be verified online. Complete screening to save offline; attachments will be available after synchronization.'
+    };
+  };
 
   const [errors, setErrors] = useState({});
   const [submitStatus, setSubmitStatus] = useState(null); // 'success' | 'underage_referral' | 'error' | null
@@ -123,21 +258,67 @@ const ScreeningForm = () => {
         setAadhaarStatus('success');
         setVerifiedMaskedAadhaar(response.data.maskedAadhaar);
         
-        const pId = response.data.patientId || `P-${clean.slice(-4)}`;
+        const mockRef = response.data.mockRegistryRef || null;
+        const legacyId = response.data.legacyPatientId || null;
+        setActiveMockRegistryRef(mockRef);
+
+        const candidateData = {
+          patientName: response.data.patientName,
+          age: response.data.age.toString(),
+          gender: response.data.gender,
+          legacyPatientId: legacyId,
+          resolutionUnavailableMessage: response.data.resolutionUnavailableMessage
+        };
         
         setFormData(prev => ({
           ...prev,
-          patient_id: pId,
-          patientName: response.data.patientName,
-          age: response.data.age.toString(),
-          gender: response.data.gender
+          patient_id: legacyId || '',
+          patientName: candidateData.patientName,
+          age: candidateData.age,
+          gender: candidateData.gender
         }));
 
-        // Retrieve existing screening history for this patient
-        const history = getPatientHistory(pId);
+        // Retrieve existing screening history for this patient if known
+        const history = legacyId ? getPatientHistory(legacyId) : [];
         setPatientHistory(history);
 
         setErrors(prev => ({ ...prev, aadhaar: null, age: null, gender: null, patientName: null }));
+
+        // Resolve or register patient on backend for safe attachment operations
+        setPatientRegistrationState({ status: 'checking', serverPatientId: null, message: 'Verifying patient registration on server...' });
+        const regResult = await resolveOrRegisterPatient(mockRef, candidateData);
+        if (regResult.success) {
+          setPatientRegistrationState({
+            status: 'registered',
+            serverPatientId: regResult.serverPatientId,
+            message: ''
+          });
+          setFormData(prev => ({ ...prev, patient_id: regResult.serverPatientId }));
+          if (legacyId && legacyId !== regResult.serverPatientId) {
+            const serverHistory = getPatientHistory(regResult.serverPatientId);
+            if (serverHistory && serverHistory.length > 0) {
+              setPatientHistory(serverHistory);
+            }
+          }
+        } else if (regResult.isUnregisteredDemo) {
+          setPatientRegistrationState({
+            status: 'unregistered',
+            serverPatientId: null,
+            message: regResult.message
+          });
+        } else if (regResult.isOffline) {
+          setPatientRegistrationState({
+            status: 'unregistered',
+            serverPatientId: null,
+            message: regResult.message
+          });
+        } else {
+          setPatientRegistrationState({
+            status: 'error',
+            serverPatientId: null,
+            message: regResult.error || 'Patient registration could not be completed. Attachments are temporarily unavailable.'
+          });
+        }
       } else {
         if (response.errorType === 'INVALID_FORMAT') {
           setAadhaarStatus('invalid');
@@ -152,6 +333,34 @@ const ScreeningForm = () => {
     }
   };
 
+  const handleRetryRegistration = async () => {
+    if (!formData.patientName || !activeMockRegistryRef) return;
+    setIsRegisteringPatient(true);
+    const candidateData = {
+      patientName: formData.patientName,
+      age: formData.age,
+      gender: formData.gender
+    };
+
+    setPatientRegistrationState({ status: 'checking', serverPatientId: null, message: 'Retrying registration...' });
+    const regResult = await resolveOrRegisterPatient(activeMockRegistryRef, candidateData);
+    if (regResult.success) {
+      setPatientRegistrationState({
+        status: 'registered',
+        serverPatientId: regResult.serverPatientId,
+        message: ''
+      });
+      setFormData(prev => ({ ...prev, patient_id: regResult.serverPatientId }));
+    } else {
+      setPatientRegistrationState({
+        status: 'error',
+        serverPatientId: null,
+        message: regResult.error || 'Registration retry failed. Attachments are temporarily unavailable.'
+      });
+    }
+    setIsRegisteringPatient(false);
+  };
+
   const handleResetAadhaar = () => {
     setAadhaarInput('');
     setAadhaarStatus('initial');
@@ -159,6 +368,8 @@ const ScreeningForm = () => {
     setVerifiedMaskedAadhaar('');
     setPatientHistory([]);
     setExpandedVisitId(null);
+    setActiveMockRegistryRef(null);
+    setPatientRegistrationState({ status: 'idle', serverPatientId: null, message: '' });
     setFormData(prev => ({
       ...prev,
       patient_id: '',
@@ -405,7 +616,9 @@ const ScreeningForm = () => {
     } else {
       setErrors({});
       
-      const pId = formData.patient_id || `P-${Math.floor(1000 + Math.random() * 9000)}`;
+      const isRegistered = patientRegistrationState.status === 'registered' && Boolean(formData.patient_id);
+      const confirmedPatientId = isRegistered ? formData.patient_id : null;
+      const localTransactionId = `scr_tx_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
       const ageNum = Number(formData.age);
       const isAdult = ageNum >= 18;
 
@@ -419,8 +632,15 @@ const ScreeningForm = () => {
       // Standardized screening payload conforming to FastAPI ScreeningCreate schema + backward compatible aliases
       const screeningRecord = {
         ...sanitizedFormData,
-        patient_id: pId,
-        patientId: pId,
+        id: localTransactionId,
+        local_transaction_id: localTransactionId,
+        client_transaction_id: localTransactionId,
+        patient_id: confirmedPatientId,
+        patientId: confirmedPatientId,
+        server_patient_id: confirmedPatientId,
+        identity_reference: activeMockRegistryRef || null,
+        queue_status: isRegistered ? 'pending' : 'identity_unresolved',
+        identity_status: isRegistered ? 'resolved' : 'identity_unresolved',
         patientName: formData.patientName,
         age: ageNum,
         gender: formData.gender,
@@ -469,16 +689,18 @@ const ScreeningForm = () => {
       screeningRecord.prediction = edgeRisks;
       screeningRecord.prediction_source = edgeRisks ? 'edge' : null;
       
-      // 2. Append new visit to longitudinal patient history
-      addPatientVisit(pId, screeningRecord, edgeRisks);
+      // 2. Append new visit to longitudinal patient history ONLY if registered with confirmed backend patient ID
+      if (isRegistered && confirmedPatientId) {
+        addPatientVisit(confirmedPatientId, screeningRecord, edgeRisks);
+      }
 
       // 3. Save to durable offline IndexedDB queue
       const record = await saveOfflinePatient(screeningRecord);
       notifySyncQueueUpdated({ type: 'record_enqueued', patientId: record.patient_id });
 
       let finalRecord = record;
-      // 4. If online and authenticated, perform immediate sync to persist record & retrieve authoritative predictions
-      if (typeof navigator !== 'undefined' && navigator.onLine && isAuthenticated()) {
+      // 4. If online and authenticated, and patient is registered, perform immediate sync to persist record & retrieve authoritative predictions
+      if (isRegistered && typeof navigator !== 'undefined' && navigator.onLine && isAuthenticated()) {
         try {
           const syncSummary = await syncPendingScreenings({ forceRetryFailed: true });
           if (syncSummary && syncSummary.syncedCount > 0) {
@@ -518,9 +740,12 @@ const ScreeningForm = () => {
     <div className="intake-container animate-fade-in">
       {/* Header Area */}
       <header className="intake-header">
-        <div className="intake-header-nav">
+        <div className="intake-header-nav" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
           <Link to="/" className="intake-back-btn">
             <ArrowLeft size={16} /> Back to Home
+          </Link>
+          <Link to="/voice-screening" className="intake-back-btn" style={{ color: '#7e22ce', borderColor: 'rgba(126, 34, 206, 0.3)' }}>
+            <Mic size={16} /> Voice Consultation Mode
           </Link>
         </div>
         <div>
@@ -530,6 +755,14 @@ const ScreeningForm = () => {
           </p>
         </div>
       </header>
+
+      {/* Voice Prefill Notice Banner */}
+      {isVoiceAssisted && (
+        <div className="voice-prefill-banner" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', backgroundColor: 'rgba(126, 34, 206, 0.08)', border: '1px solid rgba(126, 34, 206, 0.25)', borderRadius: '8px', padding: '0.75rem 1rem', marginBottom: '1.25rem', color: '#7e22ce', fontSize: '0.875rem' }}>
+          <Sparkles size={18} style={{ flexShrink: 0 }} />
+          <span><strong>Prefilled from Voice Consultation:</strong> Confirmed extracted clinical values have been pre-populated. Please review and complete remaining screening fields below.</span>
+        </div>
+      )}
 
       {/* Form Progress Indicator Bar */}
       <div className="intake-progress-bar">
@@ -883,6 +1116,64 @@ const ScreeningForm = () => {
                   </div>
                 )}
               </div>
+
+              {/* Patient Attachments Section (Layer 1) - Only enabled when patient is confirmed registered in backend */}
+              {patientRegistrationState.status === 'registered' && formData.patient_id ? (
+                <div className="patient-attachments-lookup-section animate-fade-in">
+                  <div className="attachments-lookup-header">
+                    <div className="attachments-lookup-title-row">
+                      <Paperclip size={18} className="attachments-lookup-icon" />
+                      <h3 className="attachments-lookup-title">Patient Attachments</h3>
+                      <span className="patient-id-badge">{formData.patient_id}</span>
+                      <span className="patient-reg-badge verified">✓ Verified in Database</span>
+                    </div>
+                    <p className="attachments-lookup-desc">
+                      Previously saved consultation audio notes and clinical documents for <strong>{formData.patientName || formData.patient_id}</strong>.
+                    </p>
+                  </div>
+
+                  <PatientAttachments
+                    key={formData.patient_id}
+                    patientId={formData.patient_id}
+                  />
+                </div>
+              ) : (
+                <div className="patient-attachments-lookup-section">
+                  <div className="attachments-lookup-header">
+                    <div className="attachments-lookup-title-row">
+                      <Paperclip size={18} className="attachments-lookup-icon" />
+                      <h3 className="attachments-lookup-title">Patient Attachments</h3>
+                      <span className="patient-reg-badge pending">
+                        {patientRegistrationState.status === 'checking' ? 'Checking Registration...' : 'Registration Pending'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="att-unregistered-banner" role="alert">
+                    <Info size={20} className="unregistered-icon" />
+                    <div className="unregistered-text">
+                      <strong>Attachments Temporarily Unavailable</strong>
+                      <p>
+                        {patientRegistrationState.message || 'This patient record is not yet registered on the server. Attachments can only be uploaded and managed after the patient is registered in the database.'}
+                      </p>
+                    </div>
+                    {patientRegistrationState.status === 'error' && (
+                      <button
+                        type="button"
+                        onClick={handleRetryRegistration}
+                        className="btn-retry-registration"
+                        disabled={isRegisteringPatient}
+                      >
+                        {isRegisteringPatient ? (
+                          <><RefreshCw size={14} className="spinner" /> Retrying...</>
+                        ) : (
+                          <><RefreshCw size={14} /> Retry Registration</>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Visual Distinction Divider */}
               <div className="new-screening-divider">

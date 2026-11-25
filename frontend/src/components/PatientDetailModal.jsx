@@ -13,10 +13,12 @@ import {
   ShieldAlert,
   ArrowUpRight,
   ArrowDownRight,
-  Minus
+  Minus,
+  Paperclip
 } from 'lucide-react';
 import { getScreeningExplanation } from '../services/api';
 import { getAuthToken } from '../services/auth';
+import PatientAttachments from './PatientAttachments';
 import './PatientDetailModal.css';
 
 const PatientDetailModal = ({ patient, onClose }) => {
@@ -373,16 +375,28 @@ const PatientDetailModal = ({ patient, onClose }) => {
         <div className="modal-body">
           {/* No completed screening state */}
           {!patient.latest_screening_id && (
-            <div className="dash-empty-state" style={{ margin: 0 }}>
-              <div className="dash-empty-icon">
-                <Info size={24} />
+            <>
+              <div className="dash-empty-state" style={{ margin: '0 0 16px 0' }}>
+                <div className="dash-empty-icon">
+                  <Info size={24} />
+                </div>
+                <div className="dash-empty-title">No Completed Screening Available</div>
+                <div className="dash-empty-desc">
+                  This patient is registered in the clinic database but has not yet undergone a completed clinical screening.
+                  Clinical risk explanations and SHAP feature contributions are generated once a screening is recorded.
+                </div>
               </div>
-              <div className="dash-empty-title">No Completed Screening Available</div>
-              <div className="dash-empty-desc">
-                This patient is registered in the clinic database but has not yet undergone a completed clinical screening.
-                Clinical risk explanations and SHAP feature contributions are generated once a screening is recorded.
+              <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
+                <div className="disease-header-row" style={{ marginBottom: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Paperclip size={18} style={{ color: 'var(--color-primary)' }} />
+                    <strong style={{ fontSize: '1.05rem', color: 'var(--color-text)' }}>Patient Documents &amp; Recordings</strong>
+                  </div>
+                  <span className="disease-method-tag">Patient ID: {patient.patient_id}</span>
+                </div>
+                <PatientAttachments patientId={patient.patient_id} readOnly={false} />
               </div>
-            </div>
+            </>
           )}
 
           {/* Error Banner */}
@@ -490,6 +504,15 @@ const PatientDetailModal = ({ patient, onClose }) => {
                     <span style={{ fontSize: '0.75rem', opacity: 0.85 }}>({explanation.cardiovascular.risk_level})</span>
                   )}
                 </button>
+
+                <button
+                  type="button"
+                  className={`disease-tab-btn ${activeTab === 'attachments' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('attachments')}
+                >
+                  <Paperclip size={16} />
+                  <span>Attachments</span>
+                </button>
               </nav>
 
               {/* Tab Panels */}
@@ -541,6 +564,18 @@ const PatientDetailModal = ({ patient, onClose }) => {
                     </div>
                     {renderShapVisualizer(explanation.cardiovascular)}
                   </>
+                )}
+
+                {activeTab === 'attachments' && (
+                  <div>
+                    <div className="disease-header-row" style={{ marginBottom: 14 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <strong style={{ fontSize: '1.05rem', color: 'var(--color-text)' }}>Patient Documents &amp; Recordings</strong>
+                      </div>
+                      <span className="disease-method-tag">Patient ID: {patient.patient_id}</span>
+                    </div>
+                    <PatientAttachments patientId={patient.patient_id} readOnly={false} />
+                  </div>
                 )}
               </div>
             </>

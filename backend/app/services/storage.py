@@ -7,6 +7,7 @@ Includes file content validation via magic bytes and filename sanitization.
 import os
 import re
 import uuid
+from contextlib import suppress
 from pathlib import Path
 from typing import BinaryIO
 
@@ -140,8 +141,14 @@ def save_file(content: bytes, mime_type: str, original_filename: str = "") -> st
     stored_filename = f"{random_id}{ext}"
     target_path = UPLOAD_DIR / stored_filename
 
-    with open(target_path, "wb") as f:
-        f.write(content)
+    storage_file = target_path.open("xb")
+    try:
+        with storage_file:
+            storage_file.write(content)
+    except OSError:
+        with suppress(OSError):
+            target_path.unlink(missing_ok=True)
+        raise
 
     return stored_filename
 

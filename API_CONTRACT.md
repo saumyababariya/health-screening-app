@@ -15,8 +15,8 @@ This document defines the interface and data contract for multimodal groundwork 
    - File downloads are served with `X-Content-Type-Options: nosniff` and a sanitized `Content-Disposition` filename.
    - All attachment endpoints require standard Bearer JWT authentication matching the existing patient APIs.
 3. **Authorization Rules**:
-   - **Read / Download / List**: Accessible to any active authenticated user (ASHA or Supervisor) permitted to access the patient's record.
-   - **Delete**: Restricted strictly to the original uploader (`uploaded_by == current_user.user_id`) or a user with a `SUPERVISOR` role. Other users attempting deletion receive `403 Forbidden`.
+   - **Read / Download / List**: Any active authenticated user can list and download attachments for any existing patient. The app currently has no patient-to-ASHA assignment check.
+   - **Delete**: Restricted to the original uploader (`uploaded_by == current_user.user_id`) or a user with a `SUPERVISOR` or `ADMIN` role. Other users attempting deletion receive `403 Forbidden`.
 4. **MIME Allowlist & Size Limits**:
    - **Maximum File Size**: **10 MB** (`10,485,760 bytes`). Files exceeding this limit are rejected immediately (`400 Bad Request`).
    - **MIME Parameter Stripping**: MIME parameters (such as `audio/webm;codecs=opus`) are stripped to base MIME type (`audio/webm`) prior to validation.
@@ -45,7 +45,7 @@ All error responses return structured JSON with an HTTP error status code:
 | HTTP Status | Error Code | Description |
 |:---|:---|:---|
 | `400` | `unsupported_mime_type` | Uploaded file MIME type is not allowed or magic bytes do not match claimed MIME type. |
-| `400` | `invalid_audio_mime` | Non-audio file uploaded to audio extraction endpoint. |
+| `400` | `invalid_audio_mime` | The audio extraction endpoint received a MIME type outside its allowlist. |
 | `400` | `file_too_large` | File size exceeds the 10 MB limit. |
 | `400` | `invalid_kind` | Attachment `kind` is not one of `voice`, `image`, `document`. |
 | `400` | `invalid_language` | Language parameter is not one of `en`, `hi`, `gu`. |
@@ -56,22 +56,22 @@ All error responses return structured JSON with an HTTP error status code:
 | `404` | `attachment_not_found` | `attachment_id` does not exist in the database. |
 | `422` | `stt_failed` | Speech-to-text transcription service failed or audio was unintelligible. |
 | `422` | `extraction_failed` | Automated field extraction or structuring failed; fall back to manual entry. |
-| `429` | `rate_limited` | Rate limit exceeded for automated transcription or extraction requests. |
+| `429` | `rate_limited` | Rate limit exceeded for transcription or extraction. A numeric provider `Retry-After` value is forwarded when available. |
 
 ---
 
 ## 3. Endpoints Specification
 
 ### 3.1. POST `/api/extract/audio`
-Extracts CBAC screening fields from spoken audio (supports English, Hindi, and Gujarati). Returns a realistic partial extraction where mentioned fields are populated and unmentioned fields remain `null`.
+Transcribes spoken audio and extracts the CBAC fields explicitly stated in the transcript. Supports English, Hindi, and Gujarati, including mixed speech. Unmentioned or invalid values remain `null`.
 
 - **Method**: `POST`
 - **Content-Type**: `multipart/form-data`
 - **Authentication**: `Bearer <JWT>`
 - **Request Form Fields**:
   - `file` (binary, required): Spoken consultation audio file. Must match `audio/*` allowlist and magic bytes. Max size: 10 MB.
-  - `language` (string, optional): Spoken language code. Allowed values: `"en"` (default), `"hi"`, `"gu"`.
-  - `patient_id` (string, optional): Associated patient identifier (e.g. `"P-1001"`). If provided and valid, the audio is permanently stored as a `voice` attachment for this patient and `attachment_id` is returned. If omitted, `attachment_id` is `null`.
+  - `language` (string, optional): Transcription hint. Allowed values are `"en"` (default), `"hi"`, and `"gu"`. For mixed speech, use the dominant language.
+  - `patient_id` (string, optional): Associated patient identifier (e.g. `"P-1001"`). After successful extraction, the backend attempts to store the audio as a `voice` attachment. If storage succeeds, `attachment_id` contains its ID. If storage fails, the extraction still returns `200` with `attachment_id: null` and a warning. If the ID is omitted, `attachment_id` is `null`.
 - **Response**: `200 OK`
   ```json
   {
@@ -113,15 +113,13 @@ Extracts CBAC screening fields from spoken audio (supports English, Hindi, and G
       "prev_cvd",
       "on_bp_medication"
     ],
-    "warnings": [
-      "Height and weight not mentioned in audio: BMI could not be calculated.",
-      "Family history and prior medical history were not stated. Please complete unmentioned fields manually."
-    ],
+    "warnings": [],
     "attachment_id": 42
   }
   ```
-- **Fallback Rule for Frontend**:
-  If the endpoint returns status `422 Unprocessable Entity`, error code `stt_failed`, error code `extraction_failed`, or any `5xx` error, the frontend client **must not block**. Instead, display a non-blocking toast warning (`"Voice extraction unavailable. Please enter screening values manually."`) and navigate directly to the manual form.
+- `missing_fields` contains every null field except `symptoms` and `notes`, which are optional free text. The backend validates each extracted field independently and adds a warning for invalid values it clears. BMI is populated only when the speaker states it.
+- **Fallback Rule for Frontend**
+  Keep manual entry available after upload errors. For `stt_failed`, `extraction_failed`, `rate_limited`, or a `5xx` response, display a non-blocking warning and open the manual form. For `file_too_large` or invalid audio, allow a new recording or manual entry.
 
 ---
 
@@ -222,7 +220,7 @@ Deletes an attachment file from disk storage and removes its metadata row from t
 
 ## 4. Locked CBAC Fields Specification (`CBACExtractedFields`)
 
-All extracted CBAC fields in `fields` are optional (`None` if not mentioned). When present, values **must strictly validate** against the locked ranges and allowed literals below.
+The response includes all 21 CBAC keys in `fields`. Each value is nullable. Populated values must validate against the ranges and allowed literals below.
 
 | Field Name | Type | Allowed Values / Sane Range | Description |
 |:---|:---|:---|:---|
@@ -254,7 +252,7 @@ All extracted CBAC fields in `fields` are optional (`None` if not mentioned). Wh
 
 ## 5. cURL Request Examples
 
-### 5.1. Extract Audio (Stub)
+### 5.1. Extract Audio
 ```bash
 curl -X POST "http://localhost:8000/api/extract/audio" \
   -H "Authorization: Bearer <TOKEN>" \

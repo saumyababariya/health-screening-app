@@ -8,15 +8,20 @@ Covers:
 4. Absence of stored_filename in all API responses.
 5. Download streaming with X-Content-Type-Options: nosniff and sanitized filename.
 6. Authorization on delete: uploader and supervisor allowed; non-uploader ASHA gets 403 Forbidden.
-7. Audio extraction STUB endpoint returning realistic PARTIAL extraction (~8 fields, non-empty missing_fields, warnings).
+7. Audio extraction with mocked Groq requests, validation, and attachment persistence.
 8. Fresh database table creation test confirming Attachment table creates properly via Base.metadata.create_all.
 """
 import io
+import json
+
+import httpx
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import create_engine, inspect
 
-from app.schemas.cbac import CBACExtractedFields, AudioExtractionResponse, validate_cbac_fields
+from app.schemas.cbac import CBACExtractedFields
+from app.api import extraction as extraction_api
+from app.services import audio_pipeline, storage
 from app.services.storage import MAX_FILE_SIZE_BYTES, clean_mime_type, validate_magic_bytes
 from app.db.database import Base
 from app.models import Attachment, User
@@ -348,75 +353,216 @@ def test_delete_authorization_restricted_to_uploader_or_supervisor(
 
 
 # ---------------------------------------------------------------------------
-# 3. Voice / Audio Multimodal Extraction Stub Tests (Partial Extraction)
+# 3. Voice extraction through the endpoint with mocked Groq HTTP requests
 # ---------------------------------------------------------------------------
 
-def test_extract_audio_stub_partial_extraction(client, asha_headers):
-    """
-    Audio stub returns a realistic partial extraction (~8 fields filled,
-    remaining 11 fields None, non-empty missing_fields, warnings, no invented notes/heart rate).
-    """
-    audio_data = b"RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00" + b"\x00" * 100
-    files = {"file": ("consultation.wav", io.BytesIO(audio_data), "audio/wav")}
-    data = {"language": "en"}
-
-    res = client.post(
-        "/api/extract/audio",
-        files=files,
-        data=data,
-        headers=asha_headers,
-    )
-    assert res.status_code == 200, res.text
-    body = res.json()
-
-    # Verify transcript is grounded in spoken facts
-    assert "52-year-old female" in body["transcript_or_text"]
-    assert "138/88" in body["transcript_or_text"]
-
-    fields = body["fields"]
-    # Exactly 8 fields filled
-    assert fields["age"] == 52
-    assert fields["gender"] == "female"
-    assert fields["smoking_history"] == "never"
-    assert fields["alcohol_use"] == "never"
-    assert fields["systolic_bp"] == 138.0
-    assert fields["diastolic_bp"] == 88.0
-    assert fields["blood_glucose"] == 126.0
-    assert fields["symptoms"] == "Mild breathlessness when climbing stairs"
-
-    # Remaining fields must be null (no invented notes or heart rate)
-    assert fields["notes"] is None
-    assert fields["physical_activity"] is None
-    assert fields["height"] is None
-    assert fields["weight"] is None
-    assert fields["bmi"] is None
-    assert fields["waist_circumference"] is None
-    assert fields["family_history_diabetes"] is None
-    assert fields["on_bp_medication"] is None
-
-    # Missing fields list must be non-empty
-    assert len(body["missing_fields"]) > 0
-    assert "height" in body["missing_fields"]
-    assert "family_history_diabetes" in body["missing_fields"]
-
-    # At least one warning
-    assert len(body["warnings"]) >= 1
-
-    # Stored filename must not be present
-    assert "stored_filename" not in body
+WAV_DATA = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 50
+TRANSCRIPT = "Age fifty-three, female, blood pressure one forty-two over eighty-six."
 
 
-def test_extract_audio_stub_mime_parameter_stripping(client, asha_headers):
-    """Audio stub accepts MIME types with parameters (e.g. audio/webm;codecs=opus)."""
-    webm_data = b"\x1a\x45\xdf\xa3" + b"\x00" * 50
-    files = {"file": ("consult.webm", io.BytesIO(webm_data), "audio/webm;codecs=opus")}
+@pytest.fixture
+def groq_mock(monkeypatch):
+    requests = []
+    responses = [
+        httpx.Response(200, json={"text": TRANSCRIPT}),
+        httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({
+                "age": 53, "gender": "female", "systolic_bp": 142, "diastolic_bp": 86,
+            })}}],
+        }),
+    ]
 
-    res = client.post(
-        "/api/extract/audio",
-        files=files,
-        headers=asha_headers,
-    )
-    assert res.status_code == 200, res.text
+    def respond(request):
+        requests.append(request)
+        response = responses[len(requests) - 1]
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+    monkeypatch.delenv("GROQ_STT_MODEL", raising=False)
+    monkeypatch.delenv("GROQ_EXTRACTION_MODEL", raising=False)
+    monkeypatch.setattr(audio_pipeline, "create_groq_client", lambda: httpx.AsyncClient(
+        base_url="https://api.groq.com/openai/v1", transport=httpx.MockTransport(respond)
+    ))
+    return requests, responses
+
+
+def post_audio(client, headers, *, filename="clip.wav", mime="audio/wav", audio=WAV_DATA, data=None):
+    return client.post("/api/extract/audio", headers=headers, data=data, files={"file": (filename, audio, mime)})
+
+
+def test_extract_audio_partial_extraction(client, asha_headers, groq_mock):
+    result = post_audio(client, asha_headers)
+    assert result.status_code == 200, result.text
+    body = result.json()
+    assert body["transcript_or_text"] == TRANSCRIPT
+    assert set(body) == {"transcript_or_text", "fields", "missing_fields", "warnings", "attachment_id"}
+    expected = dict.fromkeys(CBACExtractedFields.model_fields)
+    expected.update(age=53, gender="female", systolic_bp=142, diastolic_bp=86)
+    assert body["fields"] == expected
+    assert set(body["missing_fields"]) == {
+        name for name, value in expected.items() if value is None and name not in {"notes", "symptoms"}
+    }
+    assert body["warnings"] == []
+    assert body["attachment_id"] is None
+
+    requests, _ = groq_mock
+    assert [request.url.path for request in requests] == [
+        "/openai/v1/audio/transcriptions", "/openai/v1/chat/completions",
+    ]
+    assert b'name="language"\r\n\r\nen' in requests[0].content
+    assert b"whisper-large-v3" in requests[0].content
+    assert b'filename="recording.wav"' in requests[0].content
+    chat = json.loads(requests[1].content)
+    assert chat["model"] == "openai/gpt-oss-20b"
+    assert chat["messages"][1] == {"role": "user", "content": TRANSCRIPT}
+    output = chat["response_format"]["json_schema"]
+    assert output["strict"] is True
+    schema = output["schema"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == set(expected)
+    for field_schema in schema["properties"].values():
+        assert {"type": "null"} in field_schema["anyOf"]
+        assert "default" not in field_schema
+
+
+@pytest.mark.parametrize("language, mime, filename, audio", [
+    ("hi", "audio/webm;codecs=opus", "voice.webm", b"\x1a\x45\xdf\xa3" + b"\x00" * 50),
+    ("gu", "audio/mp4;codecs=mp4a.40.2", "voice.m4a", b"\x00\x00\x00\x18ftyp" + b"\x00" * 50),
+])
+def test_extract_audio_language_and_mime(client, asha_headers, groq_mock, language, mime, filename, audio):
+    result = post_audio(client, asha_headers, filename=filename, mime=mime, audio=audio, data={"language": language})
+    assert result.status_code == 200, result.text
+    request = groq_mock[0][0]
+    assert f'name="language"\r\n\r\n{language}'.encode() in request.content
+    assert f'Content-Type: {mime.split(";")[0]}\r\n'.encode() in request.content
+    assert b"voice." not in request.content
+
+
+def test_extract_audio_model_overrides(client, asha_headers, groq_mock, monkeypatch):
+    monkeypatch.setenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")
+    monkeypatch.setenv("GROQ_EXTRACTION_MODEL", "openai/gpt-oss-120b")
+
+    result = post_audio(client, asha_headers)
+
+    assert result.status_code == 200
+    requests, _ = groq_mock
+    assert b"whisper-large-v3-turbo" in requests[0].content
+    assert json.loads(requests[1].content)["model"] == "openai/gpt-oss-120b"
+
+
+def test_extract_audio_invalid_fields_are_nulled_independently(client, asha_headers, groq_mock):
+    groq_mock[1][1] = httpx.Response(200, json={"choices": [{"message": {"content": json.dumps({
+        "age": 151, "blood_glucose": 112, "symptoms": ["unexpected"], "on_bp_medication": "unrecognized",
+    })}}]})
+    result = post_audio(client, asha_headers)
+    assert result.status_code == 200, result.text
+    body = result.json()
+    assert body["fields"]["blood_glucose"] == 112
+    assert body["fields"]["age"] is None
+    assert body["fields"]["symptoms"] is None
+    assert {"age", "on_bp_medication"} <= set(body["missing_fields"])
+    assert "symptoms" not in body["missing_fields"]
+    assert len(body["warnings"]) == 3
+    assert "unrecognized" not in result.text
+
+
+@pytest.mark.parametrize("content", ["{broken", "null", "[]"])
+def test_extract_audio_malformed_llm_json(client, asha_headers, groq_mock, content):
+    groq_mock[1][1] = httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+    result = post_audio(client, asha_headers)
+    assert result.status_code == 422
+    assert result.json()["detail"]["code"] == "extraction_failed"
+
+
+@pytest.mark.parametrize("response", [
+    httpx.Response(500, text="provider internal detail"),
+    httpx.Response(200, json={"text": "   "}),
+    httpx.ReadTimeout("provider internal detail"),
+])
+def test_extract_audio_stt_failure(client, asha_headers, groq_mock, response):
+    groq_mock[1][0] = response
+    result = post_audio(client, asha_headers)
+    assert result.status_code == 422
+    assert result.json()["detail"]["code"] == "stt_failed"
+    assert "provider internal detail" not in result.text
+    assert len(groq_mock[0]) == 1
+
+
+def test_extract_audio_missing_key(client, asha_headers, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    result = post_audio(client, asha_headers)
+    assert result.status_code == 422
+    assert result.json()["detail"]["code"] == "stt_failed"
+
+
+@pytest.mark.parametrize("stage", [0, 1])
+def test_extract_audio_rate_limit(client, asha_headers, groq_mock, stage):
+    groq_mock[1][stage] = httpx.Response(429, headers={"Retry-After": "3"})
+    result = post_audio(client, asha_headers)
+    assert result.status_code == 429
+    assert result.json()["detail"]["code"] == "rate_limited"
+    assert result.headers["Retry-After"] == "3"
+    assert len(groq_mock[0]) == stage + 1
+
+
+@pytest.mark.parametrize("kind", ["language", "size", "mime", "magic", "empty", "patient"])
+def test_extract_audio_invalid_input_skips_provider(client, asha_headers, groq_mock, kind):
+    inputs = {
+        "language": ({"data": {"language": "fr"}}, "invalid_language"),
+        "mime": ({"mime": "image/png"}, "invalid_audio_mime"),
+        "magic": ({"audio": b"wrong header"}, "unsupported_mime_type"),
+        "empty": ({"audio": b""}, "empty_file"),
+        "patient": ({"data": {"patient_id": "missing"}}, "patient_not_found"),
+    }
+    if kind == "size":
+        kwargs, code = {"audio": WAV_DATA.ljust(MAX_FILE_SIZE_BYTES + 1, b"\0")}, "file_too_large"
+    else:
+        kwargs, code = inputs[kind]
+    result = post_audio(client, asha_headers, **kwargs)
+    assert result.status_code == (404 if kind == "patient" else 400)
+    assert result.json()["detail"]["code"] == code
+    assert groq_mock[0] == []
+
+
+def test_extract_audio_saves_voice_attachment(client, asha_headers, test_patient, groq_mock, monkeypatch, tmp_path):
+    monkeypatch.setattr(storage, "UPLOAD_DIR", tmp_path)
+    result = post_audio(client, asha_headers, data={"patient_id": test_patient})
+    assert result.status_code == 200, result.text
+    attachment_id = result.json()["attachment_id"]
+    metadata = client.get(f"/api/patients/{test_patient}/attachments", headers=asha_headers).json()
+    assert [(item["id"], item["kind"]) for item in metadata] == [(attachment_id, "voice")]
+    download = client.get(f"/api/attachments/{attachment_id}", headers=asha_headers)
+    assert download.content == WAV_DATA
+    assert test_patient.encode() not in groq_mock[0][0].content
+
+
+def test_extract_audio_storage_failure_still_returns_fields(client, asha_headers, test_patient, groq_mock, monkeypatch):
+    def failed_save(*args):
+        raise OSError("private disk path")
+
+    monkeypatch.setattr(extraction_api, "save_file", failed_save)
+    result = post_audio(client, asha_headers, data={"patient_id": test_patient})
+    assert result.status_code == 200, result.text
+    assert result.json()["fields"]["age"] == 53
+    assert result.json()["attachment_id"] is None
+    assert any("could not be saved" in warning for warning in result.json()["warnings"])
+    assert "private disk path" not in result.text
+
+
+def test_extract_audio_failed_database_commit_cleans_up_file(
+    client, asha_headers, test_patient, groq_mock, monkeypatch, tmp_path, TestingSessionLocal
+):
+    def failed_commit(session):
+        raise RuntimeError("failed commit")
+
+    monkeypatch.setattr(storage, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(TestingSessionLocal.class_, "commit", failed_commit)
+    result = post_audio(client, asha_headers, data={"patient_id": test_patient})
+    assert result.status_code == 200, result.text
+    assert result.json()["attachment_id"] is None
+    assert list(tmp_path.iterdir()) == []
+    assert client.get(f"/api/patients/{test_patient}/attachments", headers=asha_headers).json() == []
 
 
 # ---------------------------------------------------------------------------

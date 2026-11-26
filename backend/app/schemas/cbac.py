@@ -190,12 +190,16 @@ def validate_cbac_fields(raw_data: Dict[str, Any]) -> Tuple[CBACExtractedFields,
         if val is None:
             return None
         try:
+            if isinstance(val, bool):
+                raise ValueError
             num = int(val) if is_int else float(val)
-        except (ValueError, TypeError):
-            warnings.append(f"Invalid {field} '{val}': not a valid number. Field set to null for manual entry.")
+            if is_int and not isinstance(val, str) and num != val:
+                raise ValueError
+        except (ValueError, TypeError, OverflowError):
+            warnings.append(f"Invalid {field}: not a valid {'whole number' if is_int else 'number'}. Field set to null for manual entry.")
             return None
         if not (lo <= num <= hi):
-            warnings.append(f"Out-of-range {field} '{val}': expected between {lo} and {hi}. Field set to null for manual entry.")
+            warnings.append(f"Out-of-range {field}: expected between {lo} and {hi}. Field set to null for manual entry.")
             return None
         return num
 
@@ -204,7 +208,7 @@ def validate_cbac_fields(raw_data: Dict[str, Any]) -> Tuple[CBACExtractedFields,
             return None
         s = str(val).strip().lower()
         if s not in allowed:
-            warnings.append(f"Invalid {field} '{val}': expected one of {sorted(list(allowed))}. Field set to null for manual entry.")
+            warnings.append(f"Invalid {field}: expected one of {sorted(allowed)}. Field set to null for manual entry.")
             return None
         if canonical_map and s in canonical_map:
             return canonical_map[s]
@@ -246,7 +250,9 @@ def validate_cbac_fields(raw_data: Dict[str, Any]) -> Tuple[CBACExtractedFields,
         ):
             clean_dict[field] = check_cat(field, val, VALID_YES_NO)
         elif field in ("symptoms", "notes"):
-            clean_dict[field] = str(val).strip() if val is not None and str(val).strip() else None
+            if val is not None and not isinstance(val, str):
+                warnings.append(f"Invalid {field}: expected text. Field set to null.")
+            clean_dict[field] = (val.strip() or None) if isinstance(val, str) else None
 
     # Relational Blood Pressure Rule: Diastolic must be < Systolic
     sys_val = clean_dict.get("systolic_bp")
@@ -254,7 +260,7 @@ def validate_cbac_fields(raw_data: Dict[str, Any]) -> Tuple[CBACExtractedFields,
     if sys_val is not None and dia_val is not None:
         if dia_val >= sys_val:
             warnings.append(
-                f"Diastolic BP ({dia_val} mmHg) must be strictly less than Systolic BP ({sys_val} mmHg). "
+                "Diastolic BP must be strictly less than systolic BP. "
                 "Diastolic BP set to null for manual entry."
             )
             clean_dict["diastolic_bp"] = None
@@ -262,10 +268,18 @@ def validate_cbac_fields(raw_data: Dict[str, Any]) -> Tuple[CBACExtractedFields,
     return CBACExtractedFields(**clean_dict), warnings
 
 
+def get_missing_cbac_fields(fields: CBACExtractedFields) -> list[str]:
+    """Return null fields, excluding the two optional free-text fields."""
+    return [
+        name for name, value in fields.model_dump().items()
+        if value is None and name not in {"symptoms", "notes"}
+    ]
+
+
 class AudioExtractionResponse(BaseModel):
     """Response contract for POST /api/extract/audio"""
     transcript_or_text: str = Field(..., description="Transcribed audio or extracted text")
     fields: CBACExtractedFields = Field(..., description="Mapped CBAC screening fields")
-    missing_fields: List[str] = Field(default_factory=list, description="CBAC fields not identified in audio")
+    missing_fields: List[str] = Field(default_factory=list, description="Null CBAC fields except symptoms and notes")
     warnings: List[str] = Field(default_factory=list, description="Quality, clinical, or parsing warnings")
     attachment_id: Optional[int] = Field(default=None, description="Persisted attachment ID if linked to patient")

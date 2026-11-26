@@ -36,6 +36,7 @@ backend/*.sqlite3
 # Uploads & multimodal storage
 uploads/
 backend/uploads/
+/backend/audio_eval/
 
 # IDE & OS
 .vscode/

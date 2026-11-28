@@ -310,7 +310,7 @@ async function runVoiceAndAttachmentTests() {
   }
 
   // 8B. Step 1: Direct Voice Recording Upload as Patient Attachment
-  await test('uploadPatientAttachment uploads recorded audio Blob with kind=voice, generated extension, and language tag', async () => {
+  await test('uploadPatientAttachment accepts browser WebM with codec parameters and a language tag', async () => {
     let capturedUrl = null;
     let capturedOptions = null;
 
@@ -335,7 +335,7 @@ async function runVoiceAndAttachmentTests() {
       };
     };
 
-    const mockRecordedAudio = makeMockBlob(45000, 'audio/webm');
+    const mockRecordedAudio = makeMockBlob(45000, 'audio/webm;codecs=opus');
     const res = await uploadPatientAttachment('P-1001', mockRecordedAudio, 'voice', '[Hindi] Patient consultation voice note');
 
     assert.ok(capturedUrl.endsWith('/api/patients/P-1001/attachments'), 'Target must be /api/patients/P-1001/attachments');
@@ -619,15 +619,13 @@ async function runVoiceAndAttachmentTests() {
     assert.ok(sfContent.includes('att-unregistered-banner'), 'ScreeningForm must render unregistered banner when pending/offline');
     assert.ok(sfContent.includes('handleRetryRegistration'), 'ScreeningForm must provide safe registration retry');
 
-    // C. Home dashboard unpersisted/mock patient guard
+    // C. Home shows attachments for patients returned by the backend overview.
     const homePath = path.resolve(__dirname, '../src/pages/Home.jsx');
     const homeContent = fs.readFileSync(homePath, 'utf8');
-    assert.ok(homeContent.includes('verifiedPatientMap'), 'Home.jsx must track verifiedPatientMap');
-    assert.ok(homeContent.includes('Attachments available after sync'), 'Home.jsx must show sync notice for unpersisted patients');
-    assert.ok(homeContent.includes('card-att-badge not-synced'), 'Home.jsx must style unpersisted patient attachments as disabled badge');
-
-    const homeCss = fs.readFileSync(path.resolve(__dirname, '../src/pages/Home.css'), 'utf8');
-    assert.ok(homeCss.includes('.card-att-badge.not-synced'), 'Home.css must define .card-att-badge.not-synced');
+    assert.ok(homeContent.includes('await getAshaOverview(token)'), 'Home must fetch the authenticated patient overview');
+    assert.ok(homeContent.includes('recentPatients = overview?.recent_patients || []'), 'Home must use server-provided recent patients');
+    assert.ok(homeContent.includes('recentPatients.map((patient)'), 'Home must render attachment actions on those patient cards');
+    assert.ok(homeContent.includes('patientId: patient.patient_id'), 'Home must pass the server patient ID to attachments');
 
     const sfCss = fs.readFileSync(path.resolve(__dirname, '../src/pages/ScreeningForm.css'), 'utf8');
     assert.ok(sfCss.includes('.att-unregistered-banner'), 'ScreeningForm.css must define .att-unregistered-banner');

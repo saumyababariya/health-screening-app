@@ -80,12 +80,12 @@ const PatientAttachments = ({ patientId, readOnly = false, initialAttachments = 
   }, []);
 
   // Revoke preview blob URLs on cleanup
-  useEffect(() => {
-    return () => {
-      if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
-      if (viewingBlobUrl) URL.revokeObjectURL(viewingBlobUrl);
-    };
-  }, [filePreviewUrl, viewingBlobUrl]);
+  useEffect(() => () => {
+    if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
+  }, [filePreviewUrl]);
+  useEffect(() => () => {
+    if (viewingBlobUrl) URL.revokeObjectURL(viewingBlobUrl);
+  }, [viewingBlobUrl]);
 
   // Handle Escape key to dismiss active modals
   useEffect(() => {
@@ -193,6 +193,9 @@ const PatientAttachments = ({ patientId, readOnly = false, initialAttachments = 
 
     if (!file) return;
 
+    setSelectedFile(null);
+    setFilePreviewUrl(null);
+
     // Validate size limit (10 MB)
     if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
       setUploadError(`File size (${formatBytes(file.size)}) exceeds the maximum limit of 10 MB.`);
@@ -214,10 +217,6 @@ const PatientAttachments = ({ patientId, readOnly = false, initialAttachments = 
     } else {
       setUploadError('Unsupported file type. Please upload a JPEG, PNG image, or PDF document.');
       return;
-    }
-
-    if (filePreviewUrl) {
-      URL.revokeObjectURL(filePreviewUrl);
     }
 
     const previewUrl = URL.createObjectURL(file);

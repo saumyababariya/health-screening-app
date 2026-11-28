@@ -47,7 +47,7 @@ import {
 } from '../src/services/storage.js';
 import { login, logout, getAuthToken } from '../src/services/auth.js';
 import { syncPendingScreenings } from '../src/services/syncService.js';
-import { getDashboardOverview, getDashboardPatients } from '../src/services/api.js';
+import { API_BASE_URL, createPatient, getDashboardOverview, getDashboardPatients, uploadScreening } from '../src/services/api.js';
 import { addPatientVisit, getPatientHistory } from '../src/services/patientHistory.js';
 
 // Replicate the exact ScreeningForm validation logic for lifestyle fields
@@ -199,6 +199,7 @@ async function runTests() {
   assert.ok(ashaToken, 'ASHA token must be present');
 
   // 10. Submission of an online screening with the new fields
+  let onlineScreeningOnServer;
   await asyncTest('Submission of an online screening with the new fields', async () => {
     const onlineScreening = {
       patient_id: 'P-1001',
@@ -250,6 +251,7 @@ async function runTests() {
     });
     assert.ok(serverScreeningRes.ok);
     const serverData = await serverScreeningRes.json();
+    onlineScreeningOnServer = serverData;
     assert.strictEqual(serverData.tobacco_type, 'Gutka');
     assert.strictEqual(serverData.tobacco_usage_history, 'Current');
     assert.strictEqual(serverData.smoking_history, 'current');
@@ -338,23 +340,38 @@ async function runTests() {
     assert.strictEqual(serverData.alcohol_other_type, 'Toddy');
   });
 
-  // 13. Retrieving an older screening record without the new fields
-  await asyncTest('Retrieving an older screening record without the new fields', async () => {
-    // Legacy screening S-2061 was created in early setup and had no new lifestyle fields
-    const res = await fetch('http://127.0.0.1:8000/api/screenings/S-2061', {
+  // 13. A legacy client can submit and retrieve a screening using only the older lifestyle fields.
+  await asyncTest('Retrieving a screening submitted without the new lifestyle fields', async () => {
+    const patient = await createPatient({ name: 'Legacy Payload Test Patient', age: 48, gender: 'female' }, ashaToken);
+    const created = await uploadScreening({
+      patient_id: patient.patient_id,
+      age: 48,
+      gender: 'female',
+      smoking_history: 'never',
+      alcohol_use: 'never',
+      physical_activity: 'moderate',
+      family_history_diabetes: 'no',
+      family_history_hypertension: 'no',
+      family_history_heart_disease: 'no',
+      prev_diabetes: 'no',
+      prev_hypertension: 'no',
+      prev_cvd: 'no',
+      on_bp_medication: 'no',
+    }, ashaToken);
+    assert.ok(created.screening_id, 'Legacy payload must create a screening');
+
+    const res = await fetch(`${API_BASE_URL}/api/screenings/${created.screening_id}`, {
       headers: { Authorization: `Bearer ${ashaToken}` }
     });
-    assert.ok(res.ok, 'Failed to fetch legacy screening S-2061');
+    assert.ok(res.ok, 'Failed to fetch the screening created with the legacy payload');
     const oldScreening = await res.json();
-    assert.strictEqual(oldScreening.screening_id, 'S-2061');
-    // Legacy fields exist intact
-    assert.ok(oldScreening.smoking_history !== undefined);
-    assert.ok(oldScreening.alcohol_use !== undefined);
-    // New fields return null cleanly without error
+    assert.strictEqual(oldScreening.screening_id, created.screening_id);
+    assert.strictEqual(oldScreening.smoking_history, 'never');
+    assert.strictEqual(oldScreening.alcohol_use, 'never');
+    assert.strictEqual(oldScreening.tobacco_usage_history, 'never');
+    assert.strictEqual(oldScreening.alcohol_usage_history, 'never');
     assert.strictEqual(oldScreening.tobacco_type, null);
-    assert.strictEqual(oldScreening.tobacco_usage_history, null);
     assert.strictEqual(oldScreening.alcohol_type, null);
-    assert.strictEqual(oldScreening.alcohol_usage_history, null);
   });
 
   // 14. Confirming that the Supervisor Dashboard and patient history still work
@@ -373,8 +390,9 @@ async function runTests() {
     assert.ok(patientsList.patients.length > 0, 'Dashboard patients list should not be empty');
 
     // Verify patient history helper
-    addPatientVisit('P-1001', {
-      screening_id: 'S-TEST-99',
+    const { patient_id: patientId, screening_id: screeningId } = onlineScreeningOnServer;
+    addPatientVisit(patientId, {
+      screening_id: screeningId,
       height: 168,
       weight: 72,
       bmi: 25.5,
@@ -385,9 +403,9 @@ async function runTests() {
       alcohol_usage_history: 'Current',
       alcohol_type: 'Country Liquor'
     });
-    const history = getPatientHistory('P-1001');
-    assert.ok(history.length > 0, 'History visit not recorded');
-    assert.strictEqual(history[0].tobacco_type, 'Gutka');
+    const visit = getPatientHistory(patientId).find(record => record.screening_id === screeningId);
+    assert.ok(visit, 'History visit not recorded');
+    assert.strictEqual(visit.tobacco_type, 'Gutka');
   });
 
   console.log('===================================================================');

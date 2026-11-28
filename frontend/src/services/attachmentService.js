@@ -231,7 +231,8 @@ export async function uploadPatientAttachment(patientId, file, kindOrNote = 'ima
 
   // Validate allowed MIME type if type is set on the file
   const allowedAll = [...ALLOWED_ATTACHMENT_TYPES, ...ALLOWED_AUDIO_MIMES];
-  if (file.type && !allowedAll.includes(file.type.toLowerCase())) {
+  const mimeType = (file.type || '').split(';')[0].trim().toLowerCase();
+  if (mimeType && !allowedAll.includes(mimeType)) {
     const err = new Error(`Unsupported file type: ${file.type}. Allowed types: JPEG, PNG, PDF, and audio recordings.`);
     err.code = 'invalid_mime_type';
     throw err;

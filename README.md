@@ -46,6 +46,12 @@ npm run dev                      # http://localhost:5173
 The frontend calls `http://<current hostname>:8000` unless `VITE_API_URL` is set (see `frontend/.env.example`).
 For a production-like check: `npm run build` then `npx vite preview` (port 4173).
 
+## Voice-assisted screening
+
+ASHA workers can dictate screening notes in English, Hindi, or Gujarati, then review the extracted CBAC fields before continuing to the screening form. Voice extraction requires an internet connection. Manual entry is available if extraction fails.
+
+Set `GROQ_API_KEY` in `backend/.env` and restart the backend to enable voice extraction. For local testing and evaluation with fictional recordings, see the [backend voice guide](backend/README.md#voice-extraction) and [API contract](API_CONTRACT.md).
+
 ## Environment variables (backend, see `backend/.env.example`)
 
 | Variable | Meaning |
@@ -73,7 +79,7 @@ There is no registration endpoint; see [docs/known_limitations.md](docs/known_li
 ## Tests
 
 ```bash
-cd backend && pytest                       # ~370 tests, uses an in-memory database
+cd backend && pytest                       # uses an in-memory database
 cd edge && npm test                        # offline scorer parity with the Python models
 cd frontend && npm run lint
 cd frontend && npm run build               # must run before the tests: test_sw_precache.js reads dist/

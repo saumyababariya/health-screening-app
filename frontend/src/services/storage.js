@@ -349,39 +349,147 @@ export const countUnsyncedScreenings = async () => {
 };
 
 /**
- * Returns breakdown of queue statistics by status.
- * @returns {Promise<{total: number, unsynced: number, pending: number, failed: number, synced: number, validationError: number, authError: number}>}
+ * Returns breakdown of queue statistics by status, distinguishing automatically
+ * synchronizable records from records blocked by missing identity, auth, or validation.
+ * @returns {Promise<Object>}
  */
 export const getQueueStats = async () => {
   await ensureMigration();
   const records = await db.pending_screenings.toArray();
   let pending = 0;
+  let syncing = 0;
   let failed = 0;
   let synced = 0;
   let validationError = 0;
   let authError = 0;
   let identityUnresolved = 0;
+  let blockedIdentity = 0;
+  let resolvableIdentity = 0;
+  const validationErrors = [];
 
   for (const r of records) {
     const s = r.queue_status || r.syncStatus;
-    if (s === 'synced') synced++;
-    else if (s === 'failed') failed++;
-    else if (s === 'validation_error') validationError++;
-    else if (s === 'auth_error') authError++;
-    else if (s === 'identity_unresolved') identityUnresolved++;
-    else pending++;
+    const hasRegistryRef = typeof r.identity_reference === 'string' && r.identity_reference.startsWith('reg_');
+    if (s === 'synced') {
+      synced++;
+    } else if (s === 'syncing') {
+      syncing++;
+    } else if (s === 'failed') {
+      failed++;
+    } else if (s === 'validation_error') {
+      validationError++;
+      if (r.last_error && !validationErrors.includes(r.last_error)) {
+        validationErrors.push(r.last_error);
+      }
+    } else if (s === 'auth_error') {
+      authError++;
+    } else if (s === 'identity_unresolved' || r.identity_status === 'identity_unresolved') {
+      identityUnresolved++;
+      if (hasRegistryRef) {
+        resolvableIdentity++;
+      } else {
+        blockedIdentity++;
+      }
+    } else {
+      pending++;
+    }
   }
+
+  const actionableCount = pending + syncing + failed + resolvableIdentity;
 
   return {
     total: records.length,
     unsynced: records.length - synced,
     pending,
+    syncing,
     failed,
     synced,
     validationError,
     authError,
-    identityUnresolved
+    identityUnresolved,
+    blockedIdentity,
+    resolvableIdentity,
+    actionableCount,
+    validationErrors
   };
+};
+
+/**
+ * Returns non-sensitive metadata for queued records that lack an opaque identity_reference
+ * and require manual Aadhaar re-entry for safe patient resolution.
+ * @returns {Promise<Array>}
+ */
+export const getBlockedIdentityScreenings = async () => {
+  await ensureMigration();
+  const records = await db.pending_screenings.toArray();
+  return records
+    .filter((r) => {
+      const s = r.queue_status || r.syncStatus;
+      const hasRegistryRef = typeof r.identity_reference === 'string' && r.identity_reference.startsWith('reg_');
+      return s !== 'synced' && (s === 'identity_unresolved' || r.identity_status === 'identity_unresolved') && !hasRegistryRef;
+    })
+    .sort((a, b) => new Date(b.created_at || b.submittedAt) - new Date(a.created_at || a.submittedAt))
+    .map((r) => ({
+      id: r.id,
+      client_transaction_id: r.client_transaction_id || r.id,
+      patientName: r.patientName || r.payload?.patientName || 'Patient',
+      age: r.age ?? r.payload?.age ?? '',
+      gender: r.gender || r.payload?.gender || '',
+      created_at: r.created_at || r.submittedAt,
+      queue_status: r.queue_status || r.syncStatus,
+      identity_status: r.identity_status,
+      retry_count: r.retry_count || 0,
+      last_error: r.last_error || r.unresolved_reason || null
+    }));
+};
+
+/**
+ * Attaches a validated opaque identity_reference (reg_*) to an existing queued screening
+ * while strictly preserving its original ID, client_transaction_id, measurements, and timestamps.
+ * Never stores raw or masked Aadhaar numbers.
+ * @param {string} id
+ * @param {Object} params
+ * @returns {Promise<Object>}
+ */
+export const attachIdentityReferenceToScreening = async (id, { identity_reference, patientName, age, gender } = {}) => {
+  await ensureMigration();
+  if (typeof identity_reference !== 'string' || !identity_reference.startsWith('reg_')) {
+    throw new Error('Valid opaque identity_reference (reg_*) is required.');
+  }
+  const existing = await db.pending_screenings.get(id);
+  if (!existing) {
+    throw new Error(`Record with id ${id} not found in pending_screenings`);
+  }
+
+  const nextName = typeof patientName === 'string' && patientName.trim()
+    ? patientName.trim()
+    : (existing.patientName || 'Patient');
+  const parsedAge = age !== '' && age !== null && age !== undefined && !Number.isNaN(Number(age))
+    ? parseInt(age, 10)
+    : existing.age;
+  const nextGender = typeof gender === 'string' && gender.trim()
+    ? gender.trim().toLowerCase()
+    : existing.gender;
+
+  const updates = {
+    identity_reference,
+    patientName: nextName,
+    age: parsedAge,
+    gender: nextGender,
+    unresolved_reason: null,
+    last_error: null,
+    next_retry_at: null,
+    updated_at: new Date().toISOString(),
+    payload: {
+      ...(existing.payload || {}),
+      age: parsedAge,
+      gender: nextGender,
+      client_transaction_id: existing.client_transaction_id || existing.payload?.client_transaction_id || existing.id
+    }
+  };
+
+  await db.pending_screenings.update(id, updates);
+  return { ...existing, ...updates };
 };
 
 /**
@@ -421,6 +529,8 @@ export const storage = {
   countPendingScreenings,
   countUnsyncedScreenings,
   getQueueStats,
+  getBlockedIdentityScreenings,
+  attachIdentityReferenceToScreening,
   removeScreening,
   clearAllScreenings,
   migrateFromLocalStorage,

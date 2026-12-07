@@ -26,6 +26,9 @@ import {
 import { getCurrentUser, getAuthToken } from '../services/auth';
 import { useSyncQueue } from '../hooks/useSyncQueue.js';
 import { getAshaOverview } from '../services/api.js';
+import { getBlockedIdentityScreenings, attachIdentityReferenceToScreening } from '../services/storage.js';
+import { notifySyncQueueUpdated } from '../services/syncService.js';
+import { formatAadhaarNumber, cleanAadhaarNumber, verifyMockAadhaar, deriveOpaqueIdentityReference } from '../services/aadhaar.js';
 import PatientAttachments from '../components/PatientAttachments';
 import './Home.css';
 
@@ -36,6 +39,7 @@ const Home = () => {
     isOnline,
     isSyncing,
     unsyncedCount,
+    actionableCount,
     queueStats,
     triggerSync
   } = useSyncQueue();
@@ -46,6 +50,134 @@ const Home = () => {
   const [selectedAttachmentPatient, setSelectedAttachmentPatient] = useState(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [isAttentionExpanded, setIsAttentionExpanded] = useState(false);
+  const [blockedRecords, setBlockedRecords] = useState([]);
+  const [recoveryInputs, setRecoveryInputs] = useState({});
+
+  // Load blocked identity_unresolved records requiring Aadhaar re-entry
+  useEffect(() => {
+    let ignore = false;
+    const loadBlocked = async () => {
+      try {
+        const list = await getBlockedIdentityScreenings();
+        if (!ignore) {
+          setBlockedRecords(list);
+          setRecoveryInputs((prev) => {
+            const next = { ...prev };
+            for (const rec of list) {
+              if (!next[rec.id]) {
+                next[rec.id] = {
+                  aadhaar: '',
+                  patientName: rec.patientName && rec.patientName !== 'Patient' ? rec.patientName : '',
+                  age: rec.age !== '' && rec.age !== null && rec.age !== undefined ? String(rec.age) : '',
+                  gender: rec.gender || '',
+                  error: '',
+                  isSubmitting: false
+                };
+              }
+            }
+            return next;
+          });
+        }
+      } catch (err) {
+        console.warn('[Home] Could not load blocked queue records:', err);
+      }
+    };
+    loadBlocked();
+    return () => {
+      ignore = true;
+    };
+  }, [queueStats.blockedIdentity, unsyncedCount, refreshTrigger]);
+
+  const handleRecoveryFieldChange = (recordId, field, value) => {
+    const formattedValue = field === 'aadhaar' ? formatAadhaarNumber(value) : value;
+    setRecoveryInputs((prev) => ({
+      ...prev,
+      [recordId]: {
+        ...(prev[recordId] || {}),
+        [field]: formattedValue,
+        error: ''
+      }
+    }));
+  };
+
+  const handleRecoverBlockedRecord = async (record) => {
+    const input = recoveryInputs[record.id] || {};
+    const clean = cleanAadhaarNumber(input.aadhaar || '');
+    if (clean.length !== 12) {
+      setRecoveryInputs((prev) => ({
+        ...prev,
+        [record.id]: { ...input, error: 'Please enter a valid 12-digit Aadhaar number.' }
+      }));
+      return;
+    }
+
+    setRecoveryInputs((prev) => ({
+      ...prev,
+      [record.id]: { ...input, error: '', isSubmitting: true }
+    }));
+
+    try {
+      const verifyRes = await verifyMockAadhaar(clean);
+      if (!verifyRes.success) {
+        setRecoveryInputs((prev) => ({
+          ...prev,
+          [record.id]: { ...input, isSubmitting: false, error: verifyRes.message || 'Invalid Aadhaar input.' }
+        }));
+        return;
+      }
+
+      const isDemo = Boolean(verifyRes.data?.isRegisteredDemo && verifyRes.data?.mockRegistryRef);
+      const identityRef = isDemo
+        ? verifyRes.data.mockRegistryRef
+        : await deriveOpaqueIdentityReference(clean);
+
+      if (!identityRef) {
+        setRecoveryInputs((prev) => ({
+          ...prev,
+          [record.id]: { ...input, isSubmitting: false, error: 'Could not derive a valid identity reference.' }
+        }));
+        return;
+      }
+
+      const resolvedName = isDemo
+        ? verifyRes.data.patientName
+        : ((input.patientName || '').trim() || record.patientName || 'Patient');
+      const resolvedAge = isDemo
+        ? verifyRes.data.age
+        : (input.age !== '' ? input.age : record.age);
+      const resolvedGender = isDemo
+        ? verifyRes.data.gender
+        : (input.gender || record.gender || 'female');
+
+      await attachIdentityReferenceToScreening(record.id, {
+        identity_reference: identityRef,
+        patientName: resolvedName,
+        age: resolvedAge,
+        gender: resolvedGender
+      });
+      notifySyncQueueUpdated({ type: 'queue_updated' });
+
+      if (isOnline) {
+        const syncRes = await triggerSync(true);
+        setRefreshTrigger((prev) => prev + 1);
+        if (syncRes?.syncedCount > 0) {
+          setSyncMessage(`Recovered identity and synchronized ${syncRes.syncedCount} screening record(s) to the backend.`);
+        } else if (syncRes?.status === 'unauthenticated') {
+          setSyncMessage('Identity linked locally. Please sign in again as ASHA worker to upload.');
+        } else {
+          setSyncMessage('Identity linked to existing screening. Synchronization will complete automatically.');
+        }
+      } else {
+        setRefreshTrigger((prev) => prev + 1);
+        setSyncMessage('Identity linked to existing screening. It will synchronize automatically when connectivity returns.');
+      }
+    } catch (err) {
+      setRecoveryInputs((prev) => ({
+        ...prev,
+        [record.id]: { ...input, isSubmitting: false, error: err.message || 'Recovery failed. Record remains safely saved.' }
+      }));
+    }
+  };
 
   // Close attachments modal on Escape key
   useEffect(() => {
@@ -123,6 +255,10 @@ const Home = () => {
         setSyncMessage(`Synchronized ${result.syncedCount} record(s). ${result.failedCount} record(s) encountered errors and remain securely saved locally with retry backoff.`);
       } else if (result.failedCount > 0) {
         setSyncMessage(`Sync attempt completed: ${result.failedCount} record(s) could not be uploaded. Records remain safely stored with retry backoff.`);
+      } else if (actionableCount === 0 && queueStats.blockedIdentity > 0) {
+        setSyncMessage(`${queueStats.blockedIdentity} local record(s) have no registered patient identity reference and cannot upload automatically. They remain safely saved locally.`);
+      } else if (actionableCount === 0 && queueStats.authError > 0) {
+        setSyncMessage(`${queueStats.authError} record(s) require you to sign in again before uploading.`);
       } else {
         setSyncMessage('All queued records are up to date.');
       }
@@ -404,8 +540,8 @@ const Home = () => {
               <span className={`sync-pill ${isOnline ? 'online' : 'offline'}`} title="Browser Connectivity Status">
                 {isOnline ? 'Online' : 'Offline'}
               </span>
-              <span className={`sync-pill ${isSyncing ? 'syncing' : unsyncedCount > 0 ? 'pending' : 'synced'}`}>
-                {isSyncing ? 'Syncing...' : unsyncedCount > 0 ? `${unsyncedCount} Pending` : 'All Synced'}
+              <span className={`sync-pill ${isSyncing ? 'syncing' : actionableCount > 0 ? 'pending' : unsyncedCount > 0 ? 'pending' : 'synced'}`}>
+                {isSyncing ? 'Syncing...' : actionableCount > 0 ? `${actionableCount} Pending` : unsyncedCount > 0 ? `${unsyncedCount} Needs Action` : 'All Synced'}
               </span>
             </div>
           </div>
@@ -414,20 +550,31 @@ const Home = () => {
             {unsyncedCount > 0 ? (
               <div className="sync-status-box warning">
                 <div className="sync-status-text">
-                  <strong>{unsyncedCount} screening record{unsyncedCount > 1 ? 's' : ''}</strong> saved locally in offline queue awaiting server sync.
+                  <strong>{unsyncedCount} screening record{unsyncedCount > 1 ? 's' : ''}</strong> stored in local offline queue:
+                  {(queueStats.pending + (queueStats.resolvableIdentity || 0)) > 0 && (
+                    <div style={{ marginTop: '4px', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                      • {queueStats.pending + (queueStats.resolvableIdentity || 0)} waiting to synchronize automatically
+                    </div>
+                  )}
                   {queueStats.failed > 0 && (
                     <div style={{ marginTop: '4px', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-                      • {queueStats.failed} record(s) currently retrying with exponential backoff
+                      • {queueStats.failed} failed (retrying automatically with exponential backoff)
+                    </div>
+                  )}
+                  {(queueStats.blockedIdentity || 0) > 0 && (
+                    <div style={{ marginTop: '4px', fontSize: '0.8rem', color: 'var(--color-danger)' }}>
+                      • {queueStats.blockedIdentity} require patient registration / identity resolution (unregistered Aadhaar cannot auto-upload)
                     </div>
                   )}
                   {queueStats.validationError > 0 && (
                     <div style={{ marginTop: '4px', fontSize: '0.8rem', color: 'var(--color-danger)' }}>
-                      • {queueStats.validationError} record(s) flagged with validation mismatch (preserved locally)
+                      • {queueStats.validationError} failed validation and require correction
+                      {queueStats.validationErrors?.length > 0 ? `: ${queueStats.validationErrors[0]}` : ''}
                     </div>
                   )}
                   {queueStats.authError > 0 && (
                     <div style={{ marginTop: '4px', fontSize: '0.8rem', color: 'var(--color-danger)' }}>
-                      • {queueStats.authError} record(s) require ASHA re-login to sync
+                      • {queueStats.authError} require ASHA re-login to resume upload
                     </div>
                   )}
                 </div>
@@ -449,6 +596,71 @@ const Home = () => {
                   <strong>All local screening records synced</strong>
                   <p>Your local queue is empty. New patient intake entries will automatically save offline if connectivity drops.</p>
                 </div>
+              </div>
+            )}
+
+            {blockedRecords.length > 0 && (
+              <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                  One-Time Recovery for Legacy Pre-Update Record(s) Missing Identity Reference:
+                </div>
+                {blockedRecords.map((rec) => {
+                  const recInput = recoveryInputs[rec.id] || {};
+                  return (
+                    <div
+                      key={rec.id}
+                      style={{
+                        border: '1px solid var(--color-border, #e2e8f0)',
+                        borderRadius: '8px',
+                        padding: '12px',
+                        background: 'var(--color-surface-alt, rgba(248, 250, 252, 0.6))'
+                      }}
+                    >
+                      <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '4px' }}>
+                        Recover Queued Screening: {rec.patientName || 'Patient'} {rec.age ? `(${rec.age}y` : ''}{rec.gender ? `, ${rec.gender})` : rec.age ? ')' : ''}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>
+                        Recorded: {formatDate(rec.created_at)} • Tx: <code>{rec.client_transaction_id}</code>
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                        <input
+                          type="text"
+                          value={recInput.aadhaar || ''}
+                          onChange={(e) => handleRecoveryFieldChange(rec.id, 'aadhaar', e.target.value)}
+                          placeholder="Re-enter 12-digit Aadhaar (XXXX XXXX XXXX)"
+                          maxLength={14}
+                          disabled={recInput.isSubmitting}
+                          aria-label={`Aadhaar for queued screening ${rec.client_transaction_id}`}
+                          style={{ flex: '1 1 200px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--color-border, #cbd5e1)', fontSize: '0.85rem' }}
+                        />
+                        <input
+                          type="text"
+                          value={recInput.patientName ?? ''}
+                          onChange={(e) => handleRecoveryFieldChange(rec.id, 'patientName', e.target.value)}
+                          placeholder="Patient Name"
+                          disabled={recInput.isSubmitting}
+                          aria-label={`Patient name for queued screening ${rec.client_transaction_id}`}
+                          style={{ flex: '1 1 140px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--color-border, #cbd5e1)', fontSize: '0.85rem' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRecoverBlockedRecord(rec)}
+                          disabled={recInput.isSubmitting || isSyncing}
+                          className="btn-sync-now"
+                          style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                        >
+                          <RefreshCw size={14} className={recInput.isSubmitting ? 'spinner' : ''} />
+                          <span>{recInput.isSubmitting ? 'Linking...' : isOnline ? 'Link Identity & Sync' : 'Link Identity'}</span>
+                        </button>
+                      </div>
+                      {recInput.error && (
+                        <div style={{ marginTop: '6px', fontSize: '0.78rem', color: 'var(--color-danger)' }}>
+                          {recInput.error}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 

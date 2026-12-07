@@ -123,6 +123,7 @@ const inFlightIds = new Set();
 let onlineListener = null;
 let isInitialized = false;
 let pendingSyncOptions = null;
+let retryTimerId = null;
 
 // Observers / Listeners for UI state updates
 const subscribers = new Set();
@@ -340,6 +341,15 @@ export async function syncPendingScreenings(options = {}) {
     errors: []
   };
 
+  let earliestRetryAtMs = null;
+  const trackRetryAt = (isoTs) => {
+    if (!isoTs) return;
+    const ms = new Date(isoTs).getTime();
+    if (!Number.isNaN(ms) && (earliestRetryAtMs === null || ms < earliestRetryAtMs)) {
+      earliestRetryAtMs = ms;
+    }
+  };
+
   try {
     const allRecords = await getPendingScreenings();
     const resolvedPatientMap = getStoredPatientIdMap();
@@ -348,7 +358,8 @@ export async function syncPendingScreenings(options = {}) {
     // Stage 1: Identity Recovery for Previously Verified Offline Records
     // -----------------------------------------------------------------------
     for (const record of allRecords) {
-      const isUnresolved = record.queue_status === 'identity_unresolved' || record.identity_status === 'identity_unresolved';
+      const status = record.queue_status || record.syncStatus;
+      const isUnresolved = status === 'identity_unresolved' || record.identity_status === 'identity_unresolved';
       let targetRef = record.identity_reference;
       const candidateId = record.patient_id || record.patientId;
       if (!targetRef && candidateId && DEMO_KEY_TO_REF_MAP[candidateId]) {
@@ -356,6 +367,16 @@ export async function syncPendingScreenings(options = {}) {
       }
 
       if (isUnresolved && targetRef && targetRef.startsWith('reg_')) {
+        if (inFlightIds.has(record.id)) continue;
+        if (!forceRetryFailed) {
+          if (status === 'auth_error' || status === 'validation_error') continue;
+          if ((record.retry_count || 0) >= SYNC_CONFIG.MAX_RETRIES) continue;
+          if (record.next_retry_at && Date.now() < new Date(record.next_retry_at).getTime()) {
+            trackRetryAt(record.next_retry_at);
+            continue;
+          }
+        }
+
         try {
           const resolvePayload = {
             identity_reference: targetRef,
@@ -381,6 +402,8 @@ export async function syncPendingScreenings(options = {}) {
               queue_status: 'pending',
               syncStatus: 'pending',
               unresolved_reason: null,
+              last_error: null,
+              next_retry_at: null,
               payload: {
                 ...(record.payload || {}),
                 patient_id: confirmedPid,
@@ -396,7 +419,62 @@ export async function syncPendingScreenings(options = {}) {
             record.syncStatus = 'pending';
           }
         } catch (resolveErr) {
-          console.warn(`[SyncService] Identity recovery failed for record ${record.id}:`, resolveErr.message);
+          const currentRetry = (record.retry_count || 0) + 1;
+          const statusCode = resolveErr.status || 0;
+          let newStatus = 'failed';
+          let retryable = true;
+          let errorMessage = resolveErr.message || 'Identity resolution failed';
+          let nextRetryAt = null;
+
+          if (statusCode === 401 || statusCode === 403) {
+            newStatus = 'auth_error';
+            retryable = false;
+            errorMessage = `HTTP ${statusCode}: Unauthorized or insufficient permissions`;
+          } else if (statusCode === 400 || statusCode === 422) {
+            newStatus = 'validation_error';
+            retryable = false;
+            errorMessage = `HTTP ${statusCode} Validation Error: ${resolveErr.message || 'Identity resolution rejected'}`;
+          } else {
+            const delay = computeBackoffDelay(currentRetry);
+            nextRetryAt = new Date(Date.now() + delay).toISOString();
+            if (currentRetry < SYNC_CONFIG.MAX_RETRIES) {
+              trackRetryAt(nextRetryAt);
+            }
+            errorMessage = statusCode >= 500
+              ? `HTTP ${statusCode} Server Error: ${resolveErr.message || 'Internal server error'}`
+              : `Network error: ${resolveErr.message || 'Failed to resolve patient identity'}`;
+          }
+
+          await updateScreening(record.id, {
+            queue_status: newStatus,
+            syncStatus: newStatus,
+            identity_status: 'identity_unresolved',
+            retry_count: currentRetry,
+            retryable,
+            last_error: errorMessage,
+            next_retry_at: nextRetryAt,
+            last_failed_at: new Date().toISOString()
+          });
+
+          record.queue_status = newStatus;
+          record.syncStatus = newStatus;
+          record.retry_count = currentRetry;
+          record.last_error = errorMessage;
+          record.next_retry_at = nextRetryAt;
+
+          summary.failedCount++;
+          summary.errors.push({
+            recordId: record.id,
+            error: errorMessage,
+            status: newStatus
+          });
+          notifySubscribers({
+            type: 'record_failed',
+            recordId: record.id,
+            error: errorMessage,
+            status: newStatus
+          });
+          console.warn(`[SyncService] Identity recovery failed for record ${record.id} (${newStatus}):`, errorMessage);
         }
       }
     }
@@ -413,7 +491,25 @@ export async function syncPendingScreenings(options = {}) {
 
     for (const record of eligibleRecords) {
       inFlightIds.add(record.id);
-      let confirmedPatientId = record.server_patient_id || null;
+      const candidateId = record.patient_id || record.patientId;
+      let targetRef = record.identity_reference;
+      if (!targetRef && candidateId && DEMO_KEY_TO_REF_MAP[candidateId]) {
+        targetRef = DEMO_KEY_TO_REF_MAP[candidateId];
+      }
+
+      // If retrying a patient-related validation error and we have a registry ref, clear stale server_patient_id so it re-resolves
+      const isRetryingPatientValidation =
+        (record.queue_status === 'validation_error' || record.syncStatus === 'validation_error') &&
+        typeof record.last_error === 'string' &&
+        /patient/i.test(record.last_error) &&
+        Boolean(targetRef);
+
+      let confirmedPatientId = isRetryingPatientValidation ? null : (record.server_patient_id || null);
+      if (isRetryingPatientValidation) {
+        resolvedPatientMap.delete(targetRef);
+        if (candidateId) resolvedPatientMap.delete(candidateId);
+        saveStoredPatientIdMap(resolvedPatientMap);
+      }
 
       try {
         // Mark as 'syncing' in storage before starting request
@@ -433,12 +529,6 @@ export async function syncPendingScreenings(options = {}) {
         // -------------------------------------------------------------------
         // 1. Resolve Patient on Server (Idempotent Pre-Sync Resolution)
         // -------------------------------------------------------------------
-        const candidateId = record.patient_id || record.patientId;
-
-        let targetRef = record.identity_reference;
-        if (!targetRef && candidateId && DEMO_KEY_TO_REF_MAP[candidateId]) {
-          targetRef = DEMO_KEY_TO_REF_MAP[candidateId];
-        }
 
         // Attempt legitimate backend patient resolution if an opaque registry reference is available
         if (!confirmedPatientId && targetRef && targetRef.startsWith('reg_')) {
@@ -721,6 +811,9 @@ export async function syncPendingScreenings(options = {}) {
           retryable = true;
           const delay = computeBackoffDelay(currentRetry);
           nextRetryAt = new Date(Date.now() + delay).toISOString();
+          if (currentRetry < SYNC_CONFIG.MAX_RETRIES) {
+            trackRetryAt(nextRetryAt);
+          }
           errorMessage = `HTTP ${statusCode} Server Error: ${err.message || 'Internal server error'}`;
         } else {
           // Network error (offline, DNS, timeout, TypeError)
@@ -728,14 +821,28 @@ export async function syncPendingScreenings(options = {}) {
           retryable = true;
           const delay = computeBackoffDelay(currentRetry);
           nextRetryAt = new Date(Date.now() + delay).toISOString();
+          if (currentRetry < SYNC_CONFIG.MAX_RETRIES) {
+            trackRetryAt(nextRetryAt);
+          }
           errorMessage = `Network error: ${err.message || 'Failed to connect to backend'}`;
+        }
+
+        const isStalePatient400 =
+          statusCode === 400 &&
+          /patient/i.test(errorMessage) &&
+          Boolean(targetRef);
+
+        if (isStalePatient400) {
+          resolvedPatientMap.delete(targetRef);
+          if (candidateId) resolvedPatientMap.delete(candidateId);
+          saveStoredPatientIdMap(resolvedPatientMap);
         }
 
         await updateScreening(record.id, {
           queue_status: newStatus,
           syncStatus: newStatus,
-          identity_status: confirmedPatientId ? 'resolved' : record.identity_status,
-          server_patient_id: confirmedPatientId || record.server_patient_id,
+          identity_status: isStalePatient400 ? 'identity_unresolved' : (confirmedPatientId ? 'resolved' : record.identity_status),
+          server_patient_id: isStalePatient400 ? null : (confirmedPatientId || record.server_patient_id),
           retry_count: currentRetry,
           retryable,
           last_error: errorMessage,
@@ -776,6 +883,23 @@ export async function syncPendingScreenings(options = {}) {
           console.warn('[SyncService] Follow-up queued sync error:', err);
         });
       }, 50);
+    } else if (isInitialized && earliestRetryAtMs !== null) {
+      if (retryTimerId) {
+        clearTimeout(retryTimerId);
+        retryTimerId = null;
+      }
+      const waitMs = Math.max(100, earliestRetryAtMs - Date.now() + 50);
+      retryTimerId = setTimeout(() => {
+        retryTimerId = null;
+        if (isInitialized && (typeof navigator === 'undefined' || navigator.onLine)) {
+          syncPendingScreenings({ forceRetryFailed: false }).catch((err) => {
+            console.warn('[SyncService] Scheduled backoff retry error:', err);
+          });
+        }
+      }, waitMs);
+      if (typeof retryTimerId?.unref === 'function') {
+        retryTimerId.unref();
+      }
     }
   }
 }
@@ -833,6 +957,10 @@ export function stopSyncQueue() {
   if (typeof window !== 'undefined' && onlineListener) {
     window.removeEventListener('online', onlineListener);
     onlineListener = null;
+  }
+  if (retryTimerId) {
+    clearTimeout(retryTimerId);
+    retryTimerId = null;
   }
   isInitialized = false;
   isSyncRunning = false;

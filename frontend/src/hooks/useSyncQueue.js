@@ -34,10 +34,16 @@ export function useSyncQueue() {
     total: 0,
     unsynced: 0,
     pending: 0,
+    syncing: 0,
     failed: 0,
     synced: 0,
     validationError: 0,
-    authError: 0
+    authError: 0,
+    identityUnresolved: 0,
+    blockedIdentity: 0,
+    resolvableIdentity: 0,
+    actionableCount: 0,
+    validationErrors: []
   });
 
   const [lastSyncResult, setLastSyncResult] = useState(null);
@@ -139,7 +145,7 @@ export function useSyncQueue() {
   } else if (isSyncing) {
     overallStatus = 'syncing';
   } else if (unsyncedCount > 0) {
-    if (queueStats.authError > 0 || queueStats.validationError > 0) {
+    if (queueStats.authError > 0 || queueStats.validationError > 0 || queueStats.blockedIdentity > 0) {
       overallStatus = 'attention_needed';
     } else {
       overallStatus = 'pending';
@@ -152,6 +158,7 @@ export function useSyncQueue() {
     isOnline,
     isSyncing,
     unsyncedCount,
+    actionableCount: queueStats.actionableCount ?? unsyncedCount,
     queueStats,
     overallStatus,
     lastSyncResult,

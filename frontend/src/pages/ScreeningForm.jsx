@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   User, 
@@ -31,7 +31,8 @@ import { notifySyncQueueUpdated } from '../services/syncService.js';
 import { 
   formatAadhaarNumber, 
   cleanAadhaarNumber, 
-  verifyMockAadhaar 
+  verifyMockAadhaar,
+  deriveOpaqueIdentityReference
 } from '../services/aadhaar';
 import { 
   getPatientHistory, 
@@ -41,7 +42,7 @@ import {
 import { evaluateEdgeRisk } from '../services/edgeScorer.js';
 import { syncPendingScreenings, getStoredPatientIdMap, saveStoredPatientIdMap } from '../services/syncService.js';
 import { isAuthenticated, getAuthToken } from '../services/auth.js';
-import { getPatient, resolvePatient } from '../services/api.js';
+import { getPatient, resolvePatient, lookupPatientByReference } from '../services/api.js';
 import './ScreeningForm.css';
 
 const ScreeningForm = () => {
@@ -141,6 +142,37 @@ const ScreeningForm = () => {
   });
   const [isRegisteringPatient, setIsRegisteringPatient] = useState(false);
   const [activeMockRegistryRef, setActiveMockRegistryRef] = useState(null);
+  const [isNewPatientEntry, setIsNewPatientEntry] = useState(false);
+  const lastLookedUpAadhaarRef = useRef('');
+
+  const PATIENT_DEMO_CACHE_KEY = 'health_screening_patient_demographics_cache';
+  const cachePatientDemographics = (ref, patientObj) => {
+    if (!ref || !patientObj?.patient_id) return;
+    try {
+      const raw = localStorage.getItem(PATIENT_DEMO_CACHE_KEY);
+      const cache = raw ? JSON.parse(raw) : {};
+      cache[ref] = {
+        patient_id: patientObj.patient_id,
+        name: patientObj.name || patientObj.patientName || 'Patient',
+        age: patientObj.age != null ? Number(patientObj.age) : null,
+        gender: patientObj.gender || 'female'
+      };
+      localStorage.setItem(PATIENT_DEMO_CACHE_KEY, JSON.stringify(cache));
+    } catch {
+      // Non-fatal
+    }
+  };
+
+  const getCachedPatientDemographics = (ref) => {
+    if (!ref) return null;
+    try {
+      const raw = localStorage.getItem(PATIENT_DEMO_CACHE_KEY);
+      const cache = raw ? JSON.parse(raw) : {};
+      return cache[ref] || null;
+    } catch {
+      return null;
+    }
+  };
 
   // Helper to resolve or register patient idempotently using opaque mockRegistryRef
   const resolveOrRegisterPatient = async (registryRef, candidateData) => {
@@ -231,6 +263,9 @@ const ScreeningForm = () => {
     const rawVal = e.target.value;
     const formatted = formatAadhaarNumber(rawVal);
     setAadhaarInput(formatted);
+    if (cleanAadhaarNumber(formatted).length < 12) {
+      lastLookedUpAadhaarRef.current = '';
+    }
     if (aadhaarError) setAadhaarError('');
     if (errors.aadhaar) setErrors(prev => ({ ...prev, aadhaar: null }));
     if (aadhaarStatus === 'invalid' || aadhaarStatus === 'failure') {
@@ -238,9 +273,10 @@ const ScreeningForm = () => {
     }
   };
 
-  const handleVerifyAadhaar = async (e) => {
+  const handleVerifyAadhaar = useCallback(async (e, overrideInput = null) => {
     if (e) e.preventDefault();
-    const clean = cleanAadhaarNumber(aadhaarInput);
+    const targetInput = overrideInput !== null ? overrideInput : aadhaarInput;
+    const clean = cleanAadhaarNumber(targetInput);
 
     // Validate 12-digit requirement before mock lookup
     if (clean.length !== 12) {
@@ -249,74 +285,169 @@ const ScreeningForm = () => {
       return;
     }
 
+    lastLookedUpAadhaarRef.current = clean;
     setAadhaarStatus('loading');
     setAadhaarError('');
 
     try {
-      const response = await verifyMockAadhaar(aadhaarInput);
+      const response = await verifyMockAadhaar(targetInput);
       if (response.success) {
         setAadhaarStatus('success');
         setVerifiedMaskedAadhaar(response.data.maskedAadhaar);
-        
-        const mockRef = response.data.mockRegistryRef || null;
+
+        const isDemoMatch = Boolean(response.data.isRegisteredDemo && response.data.mockRegistryRef);
+        const derivedRef = isDemoMatch
+          ? response.data.mockRegistryRef
+          : await deriveOpaqueIdentityReference(clean);
         const legacyId = response.data.legacyPatientId || null;
-        setActiveMockRegistryRef(mockRef);
+        setActiveMockRegistryRef(derivedRef);
 
-        const candidateData = {
-          patientName: response.data.patientName,
-          age: response.data.age.toString(),
-          gender: response.data.gender,
-          legacyPatientId: legacyId,
-          resolutionUnavailableMessage: response.data.resolutionUnavailableMessage
-        };
-        
-        setFormData(prev => ({
-          ...prev,
-          patient_id: legacyId || '',
-          patientName: candidateData.patientName,
-          age: candidateData.age,
-          gender: candidateData.gender
-        }));
+        if (isDemoMatch) {
+          setIsNewPatientEntry(false);
+          const candidateData = {
+            patientName: response.data.patientName,
+            age: response.data.age.toString(),
+            gender: response.data.gender,
+            legacyPatientId: legacyId,
+            resolutionUnavailableMessage: response.data.resolutionUnavailableMessage
+          };
 
-        // Retrieve existing screening history for this patient if known
-        const history = legacyId ? getPatientHistory(legacyId) : [];
-        setPatientHistory(history);
+          setFormData(prev => ({
+            ...prev,
+            patient_id: legacyId || '',
+            patientName: candidateData.patientName,
+            age: candidateData.age,
+            gender: candidateData.gender
+          }));
 
-        setErrors(prev => ({ ...prev, aadhaar: null, age: null, gender: null, patientName: null }));
+          // Retrieve existing screening history for this patient if known
+          const history = legacyId ? getPatientHistory(legacyId) : [];
+          setPatientHistory(history);
 
-        // Resolve or register patient on backend for safe attachment operations
-        setPatientRegistrationState({ status: 'checking', serverPatientId: null, message: 'Verifying patient registration on server...' });
-        const regResult = await resolveOrRegisterPatient(mockRef, candidateData);
-        if (regResult.success) {
-          setPatientRegistrationState({
-            status: 'registered',
-            serverPatientId: regResult.serverPatientId,
-            message: ''
-          });
-          setFormData(prev => ({ ...prev, patient_id: regResult.serverPatientId }));
-          if (legacyId && legacyId !== regResult.serverPatientId) {
-            const serverHistory = getPatientHistory(regResult.serverPatientId);
-            if (serverHistory && serverHistory.length > 0) {
-              setPatientHistory(serverHistory);
+          setErrors(prev => ({ ...prev, aadhaar: null, age: null, gender: null, patientName: null }));
+
+          // Resolve or register patient on backend for safe attachment operations
+          setPatientRegistrationState({ status: 'checking', serverPatientId: null, message: 'Verifying patient registration on server...' });
+          const regResult = await resolveOrRegisterPatient(derivedRef, candidateData);
+          if (regResult.success) {
+            cachePatientDemographics(derivedRef, {
+              patient_id: regResult.serverPatientId,
+              name: candidateData.patientName,
+              age: candidateData.age,
+              gender: candidateData.gender
+            });
+            setPatientRegistrationState({
+              status: 'registered',
+              serverPatientId: regResult.serverPatientId,
+              message: 'Existing patient identified (Mock/Demo Registry).'
+            });
+            setFormData(prev => ({ ...prev, patient_id: regResult.serverPatientId }));
+            if (legacyId && legacyId !== regResult.serverPatientId) {
+              const serverHistory = getPatientHistory(regResult.serverPatientId);
+              if (serverHistory && serverHistory.length > 0) {
+                setPatientHistory(serverHistory);
+              }
             }
+          } else if (regResult.isOffline) {
+            setPatientRegistrationState({
+              status: 'unregistered',
+              serverPatientId: null,
+              message: 'Offline mode: demo patient details loaded locally (not live-verified). Screening will sync automatically when online.'
+            });
+          } else {
+            setPatientRegistrationState({
+              status: 'error',
+              serverPatientId: null,
+              message: regResult.error || 'Patient registration could not be completed. Attachments are temporarily unavailable.'
+            });
           }
-        } else if (regResult.isUnregisteredDemo) {
-          setPatientRegistrationState({
-            status: 'unregistered',
-            serverPatientId: null,
-            message: regResult.message
-          });
-        } else if (regResult.isOffline) {
-          setPatientRegistrationState({
-            status: 'unregistered',
-            serverPatientId: null,
-            message: regResult.message
-          });
         } else {
+          // Non-demo Aadhaar: lookup existing patient on backend or local cache without creating a duplicate
+          const token = getAuthToken();
+          const storedMap = getStoredPatientIdMap();
+          const cachedPid = derivedRef ? storedMap.get(derivedRef) : null;
+          const isOnlineNow = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+          if (derivedRef && token && isOnlineNow) {
+            try {
+              const existing = await lookupPatientByReference(derivedRef, token);
+              if (existing && existing.patient_id) {
+                storedMap.set(derivedRef, existing.patient_id);
+                saveStoredPatientIdMap(storedMap);
+                cachePatientDemographics(derivedRef, existing);
+                setIsNewPatientEntry(false);
+                setFormData(prev => ({
+                  ...prev,
+                  patient_id: existing.patient_id,
+                  patientName: existing.name || prev.patientName || 'Patient',
+                  age: existing.age != null ? String(existing.age) : prev.age,
+                  gender: existing.gender || prev.gender
+                }));
+                setPatientHistory(getPatientHistory(existing.patient_id));
+                setPatientRegistrationState({
+                  status: 'registered',
+                  serverPatientId: existing.patient_id,
+                  message: 'Existing registered patient identified and details retrieved.'
+                });
+                setErrors(prev => ({ ...prev, aadhaar: null, age: null, gender: null, patientName: null }));
+                return;
+              }
+            } catch (lookupErr) {
+              if (lookupErr.status === 404 && cachedPid) {
+                storedMap.delete(derivedRef);
+                saveStoredPatientIdMap(storedMap);
+              }
+            }
+          } else if (cachedPid) {
+            const cachedDemo = getCachedPatientDemographics(derivedRef);
+            setIsNewPatientEntry(false);
+            setFormData(prev => ({
+              ...prev,
+              patient_id: cachedPid,
+              patientName: cachedDemo?.name || prev.patientName || 'Patient',
+              age: cachedDemo?.age != null ? String(cachedDemo.age) : (prev.age || '45'),
+              gender: cachedDemo?.gender || prev.gender || 'female'
+            }));
+            setPatientHistory(getPatientHistory(cachedPid));
+            setPatientRegistrationState({
+              status: 'registered',
+              serverPatientId: cachedPid,
+              message: 'Existing patient loaded from local cache (Offline — not live-verified).'
+            });
+            setErrors(prev => ({ ...prev, aadhaar: null, age: null, gender: null, patientName: null }));
+            return;
+          }
+
+          let existingProv = null;
+          try {
+            const rawProv = localStorage.getItem('health_screening_provisional_patients');
+            const provMap = rawProv ? JSON.parse(rawProv) : {};
+            if (derivedRef && provMap[derivedRef]) {
+              existingProv = provMap[derivedRef];
+            }
+          } catch {
+            // Ignore localStorage parse error
+          }
+
+          setIsNewPatientEntry(true);
+          setFormData(prev => ({
+            ...prev,
+            patient_id: '',
+            patientName: existingProv?.name || '',
+            age: existingProv?.age != null ? String(existingProv.age) : (prev.age || ''),
+            gender: existingProv?.gender || prev.gender || ''
+          }));
+          setPatientHistory([]);
+          setErrors(prev => ({ ...prev, aadhaar: null }));
           setPatientRegistrationState({
-            status: 'error',
+            status: existingProv ? 'provisional' : 'unregistered',
             serverPatientId: null,
-            message: regResult.error || 'Patient registration could not be completed. Attachments are temporarily unavailable.'
+            provisionalPatientId: existingProv?.provisional_patient_id || null,
+            message: existingProv
+              ? `Provisional patient (${existingProv.provisional_patient_id}) loaded from local storage. ${isOnlineNow ? 'Click Register Patient & Continue or submit to complete backend registration.' : 'Will register automatically when online.'}`
+              : (isOnlineNow
+                ? 'Patient not found in the demo registry. Enter patient demographics below to register a new patient.'
+                : 'Patient not found in the demo registry (Offline). Enter demographics below to save a provisional patient locally.')
           });
         }
       } else {
@@ -331,6 +462,98 @@ const ScreeningForm = () => {
       setAadhaarStatus('failure');
       setAadhaarError('Unable to verify identity. Please check the Aadhaar number or continue according to the approved verification procedure.');
     }
+  }, [aadhaarInput]);
+
+  // Automatic debounced lookup as soon as 12 digits are entered (prevents duplicate lookups while typing)
+  useEffect(() => {
+    const clean = cleanAadhaarNumber(aadhaarInput);
+    if (clean.length !== 12 || aadhaarStatus === 'success' || aadhaarStatus === 'loading') {
+      return;
+    }
+    if (lastLookedUpAadhaarRef.current === clean) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      handleVerifyAadhaar(null, aadhaarInput);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [aadhaarInput, aadhaarStatus, handleVerifyAadhaar]);
+
+  const handleCompleteNewPatientRegistration = async () => {
+    const errs = {};
+    if (!formData.patientName || !formData.patientName.trim()) {
+      errs.patientName = 'Patient name is required for registration.';
+    }
+    const ageNum = Number(formData.age);
+    if (!formData.age || Number.isNaN(ageNum) || ageNum <= 0 || ageNum > 120) {
+      errs.age = 'Please enter a valid age between 1 and 120 years.';
+    }
+    if (!formData.gender) {
+      errs.gender = 'Please select gender.';
+    }
+    if (Object.keys(errs).length > 0) {
+      setErrors(prev => ({ ...prev, ...errs }));
+      return;
+    }
+    if (!activeMockRegistryRef) return;
+
+    const isOnlineNow = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    if (isOnlineNow && isAuthenticated()) {
+      setIsRegisteringPatient(true);
+      setPatientRegistrationState({ status: 'checking', serverPatientId: null, message: 'Registering patient on server...' });
+      const regResult = await resolveOrRegisterPatient(activeMockRegistryRef, {
+        patientName: formData.patientName.trim(),
+        age: ageNum,
+        gender: formData.gender
+      });
+      setIsRegisteringPatient(false);
+      if (regResult.success && regResult.serverPatientId) {
+        cachePatientDemographics(activeMockRegistryRef, {
+          patient_id: regResult.serverPatientId,
+          name: formData.patientName.trim(),
+          age: ageNum,
+          gender: formData.gender
+        });
+        setIsNewPatientEntry(false);
+        setPatientRegistrationState({
+          status: 'registered',
+          serverPatientId: regResult.serverPatientId,
+          message: ''
+        });
+        setFormData(prev => ({ ...prev, patient_id: regResult.serverPatientId }));
+        return;
+      }
+      setPatientRegistrationState({
+        status: 'error',
+        serverPatientId: null,
+        message: regResult.error || 'Could not register patient on server. You can retry or continue offline.'
+      });
+      return;
+    }
+
+    // Offline provisional registration (no raw Aadhaar stored)
+    const provisionalId = `prov_${activeMockRegistryRef.slice(4, 16)}`;
+    try {
+      const rawProv = localStorage.getItem('health_screening_provisional_patients');
+      const provMap = rawProv ? JSON.parse(rawProv) : {};
+      provMap[activeMockRegistryRef] = {
+        provisional_patient_id: provisionalId,
+        identity_reference: activeMockRegistryRef,
+        name: formData.patientName.trim(),
+        age: ageNum,
+        gender: formData.gender,
+        created_at: new Date().toISOString()
+      };
+      localStorage.setItem('health_screening_provisional_patients', JSON.stringify(provMap));
+    } catch {
+      // Non-fatal if localStorage quota exceeded
+    }
+    setPatientRegistrationState({
+      status: 'provisional',
+      serverPatientId: null,
+      provisionalPatientId: provisionalId,
+      message: `Provisional patient (${provisionalId}) saved locally. Will register and sync automatically when online.`
+    });
   };
 
   const handleRetryRegistration = async () => {
@@ -362,6 +585,7 @@ const ScreeningForm = () => {
   };
 
   const handleResetAadhaar = () => {
+    lastLookedUpAadhaarRef.current = '';
     setAadhaarInput('');
     setAadhaarStatus('initial');
     setAadhaarError('');
@@ -369,6 +593,7 @@ const ScreeningForm = () => {
     setPatientHistory([]);
     setExpandedVisitId(null);
     setActiveMockRegistryRef(null);
+    setIsNewPatientEntry(false);
     setPatientRegistrationState({ status: 'idle', serverPatientId: null, message: '' });
     setFormData(prev => ({
       ...prev,
@@ -452,9 +677,11 @@ const ScreeningForm = () => {
   const validate = () => {
     const newErrors = {};
 
-    // 0. Aadhaar Verification
-    if (aadhaarStatus !== 'success' || !formData.patientName) {
-      newErrors.aadhaar = 'Please verify patient identity using Aadhaar before proceeding.';
+    // 0. Aadhaar Verification & Patient Identity Association
+    if (aadhaarStatus !== 'success' || !activeMockRegistryRef) {
+      newErrors.aadhaar = 'Please validate the 12-digit Aadhaar number and associate a patient identity before proceeding.';
+    } else if (!formData.patientName || !formData.patientName.trim()) {
+      newErrors.patientName = 'Patient name is required for registration.';
     }
 
     // 1. Age
@@ -616,8 +843,29 @@ const ScreeningForm = () => {
     } else {
       setErrors({});
       
-      const isRegistered = patientRegistrationState.status === 'registered' && Boolean(formData.patient_id);
-      const confirmedPatientId = isRegistered ? formData.patient_id : null;
+      let isRegistered = patientRegistrationState.status === 'registered' && Boolean(formData.patient_id);
+      let confirmedPatientId = isRegistered ? formData.patient_id : null;
+
+      // If online and authenticated with a valid opaque reference, register/resolve new patient on backend before saving screening
+      if (!isRegistered && activeMockRegistryRef && typeof navigator !== 'undefined' && navigator.onLine && isAuthenticated()) {
+        const regResult = await resolveOrRegisterPatient(activeMockRegistryRef, {
+          patientName: formData.patientName.trim(),
+          age: formData.age,
+          gender: formData.gender
+        });
+        if (regResult.success && regResult.serverPatientId) {
+          isRegistered = true;
+          confirmedPatientId = regResult.serverPatientId;
+          setIsNewPatientEntry(false);
+          setPatientRegistrationState({
+            status: 'registered',
+            serverPatientId: confirmedPatientId,
+            message: ''
+          });
+          setFormData(prev => ({ ...prev, patient_id: confirmedPatientId }));
+        }
+      }
+
       const localTransactionId = `scr_tx_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
       const ageNum = Number(formData.age);
       const isAdult = ageNum >= 18;
@@ -857,45 +1105,54 @@ const ScreeningForm = () => {
             </label>
 
             {aadhaarStatus !== 'success' ? (
-              <div className="aadhaar-input-row">
-                <div className="aadhaar-input-field-wrap">
-                  <input
-                    type="text"
-                    id="aadhaarInput"
-                    name="aadhaarInput"
-                    value={aadhaarInput}
-                    onChange={handleAadhaarChange}
-                    className={`intake-input aadhaar-input-styled ${
-                      aadhaarStatus === 'invalid' || aadhaarStatus === 'failure' || errors.aadhaar ? 'intake-input-error' : ''
-                    }`}
-                    placeholder="XXXX XXXX XXXX"
-                    maxLength={14}
+              <>
+                <div className="aadhaar-input-row">
+                  <div className="aadhaar-input-field-wrap">
+                    <input
+                      type="text"
+                      id="aadhaarInput"
+                      name="aadhaarInput"
+                      value={aadhaarInput}
+                      onChange={handleAadhaarChange}
+                      className={`intake-input aadhaar-input-styled ${
+                        aadhaarStatus === 'invalid' || aadhaarStatus === 'failure' || errors.aadhaar ? 'intake-input-error' : ''
+                      }`}
+                      placeholder="XXXX XXXX XXXX"
+                      maxLength={14}
+                      disabled={aadhaarStatus === 'loading'}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleVerifyAadhaar}
                     disabled={aadhaarStatus === 'loading'}
-                  />
+                    className="aadhaar-verify-btn"
+                  >
+                    {aadhaarStatus === 'loading' ? (
+                      <>
+                        <Loader2 size={16} className="spinner" /> Verifying Aadhaar...
+                      </>
+                    ) : (
+                      <>
+                        <Search size={16} /> Verify Aadhaar
+                      </>
+                    )}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleVerifyAadhaar}
-                  disabled={aadhaarStatus === 'loading'}
-                  className="aadhaar-verify-btn"
-                >
-                  {aadhaarStatus === 'loading' ? (
-                    <>
-                      <Loader2 size={16} className="spinner" /> Verifying Aadhaar...
-                    </>
-                  ) : (
-                    <>
-                      <Search size={16} /> Verify Aadhaar
-                    </>
-                  )}
-                </button>
-              </div>
+                <div style={{ marginTop: '6px', fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
+                  Demo synthetic IDs: <code>9999 8888 7777</code>, <code>1111 2222 3333</code>, <code>2222 3333 4444</code>, <code>1234 1234 1234</code>, <code>5555 6666 7777</code> (Mock registry — not UIDAI)
+                </div>
+              </>
             ) : (
               <div className="aadhaar-success-banner">
                 <div className="aadhaar-success-info">
                   <div className="aadhaar-badge-verified">
                     <CheckCircle2 size={18} />
-                    <span>✓ Identity verified</span>
+                    <span>
+                      {isNewPatientEntry
+                        ? 'Patient not found in the demo registry — New Patient Registration'
+                        : '✓ Patient identified successfully — Mock/Demo'}
+                    </span>
                   </div>
                   <div className="aadhaar-masked-text">
                     Aadhaar: <strong>{verifiedMaskedAadhaar}</strong>
@@ -945,57 +1202,104 @@ const ScreeningForm = () => {
                       id="patient_id"
                       name="patient_id"
                       value={formData.patient_id}
+                      readOnly={!isNewPatientEntry}
                       onChange={handleChange}
-                      className="intake-input"
-                      placeholder="e.g., P-1364"
+                      className={`intake-input ${!isNewPatientEntry ? 'intake-input-readonly' : ''}`}
+                      placeholder={isNewPatientEntry ? 'Assigned on registration' : 'Auto-assigned'}
                     />
                   </div>
 
                   <div className="intake-field">
                     <label className="intake-label" htmlFor="patientName">
-                      Patient Name <span className="intake-unit">(Verified Identity)</span>
+                      Patient Name <span className="intake-unit">{isNewPatientEntry ? '(Required for New Patient)' : '(Demo/Mock Registry)'}</span>
                     </label>
                     <input
                       type="text"
                       id="patientName"
                       name="patientName"
                       value={formData.patientName}
-                      readOnly
-                      className="intake-input intake-input-readonly"
-                      placeholder="Patient Name"
+                      onChange={handleChange}
+                      readOnly={!isNewPatientEntry}
+                      className={`intake-input ${!isNewPatientEntry ? 'intake-input-readonly' : ''} ${errors.patientName ? 'intake-input-error' : ''}`}
+                      placeholder="Enter patient full name"
                     />
+                    {errors.patientName && (
+                      <div className="intake-error-message">
+                        <AlertCircle size={14} /> {errors.patientName}
+                      </div>
+                    )}
                   </div>
 
                   <div className="intake-field">
                     <label className="intake-label" htmlFor="age">
-                      Age <span className="intake-unit">(Years - Auto-Populated)</span>
+                      Age <span className="intake-unit">{isNewPatientEntry ? '(Years - Required)' : '(Years - Auto-Populated)'}</span>
                     </label>
                     <input
                       type="number"
                       id="age"
                       name="age"
                       value={formData.age}
-                      readOnly
-                      className="intake-input intake-input-readonly"
+                      onChange={handleChange}
+                      readOnly={!isNewPatientEntry}
+                      className={`intake-input ${!isNewPatientEntry ? 'intake-input-readonly' : ''} ${errors.age ? 'intake-input-error' : ''}`}
                       placeholder="e.g., 45"
                     />
                   </div>
 
                   <div className="intake-field">
-                    <label className="intake-label">
-                      Gender <span className="intake-unit">(Auto-Populated)</span>
+                    <label className="intake-label" htmlFor="gender">
+                      Gender <span className="intake-unit">{isNewPatientEntry ? '(Required)' : '(Auto-Populated)'}</span>
                     </label>
-                    <input
-                      type="text"
-                      id="gender"
-                      name="gender"
-                      value={formData.gender ? formData.gender.charAt(0).toUpperCase() + formData.gender.slice(1) : ''}
-                      readOnly
-                      className="intake-input intake-input-readonly"
-                      placeholder="Gender"
-                    />
+                    {isNewPatientEntry ? (
+                      <select
+                        id="gender"
+                        name="gender"
+                        value={formData.gender}
+                        onChange={handleChange}
+                        className={`intake-input ${errors.gender ? 'intake-input-error' : ''}`}
+                      >
+                        <option value="">Select gender</option>
+                        <option value="female">Female</option>
+                        <option value="male">Male</option>
+                        <option value="other">Other</option>
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        id="gender"
+                        name="gender"
+                        value={formData.gender ? formData.gender.charAt(0).toUpperCase() + formData.gender.slice(1) : ''}
+                        readOnly
+                        className="intake-input intake-input-readonly"
+                        placeholder="Gender"
+                      />
+                    )}
                   </div>
                 </div>
+
+                {isNewPatientEntry && patientRegistrationState.status !== 'registered' && (
+                  <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '8px', background: 'rgba(14, 165, 233, 0.08)', border: '1px solid rgba(14, 165, 233, 0.25)' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
+                      {patientRegistrationState.message}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCompleteNewPatientRegistration}
+                      disabled={isRegisteringPatient}
+                      className="aadhaar-verify-btn"
+                    >
+                      {isRegisteringPatient ? (
+                        <>
+                          <Loader2 size={15} className="spinner" /> Registering...
+                        </>
+                      ) : (typeof navigator === 'undefined' || navigator.onLine) ? (
+                        'Register Patient & Continue'
+                      ) : (
+                        'Save Provisional Patient (Offline)'
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Previous Patient History Display Section */}

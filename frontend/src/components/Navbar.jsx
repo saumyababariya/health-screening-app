@@ -24,7 +24,7 @@ const Navbar = ({ theme, toggleTheme }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const user = getCurrentUser();
-  const { isOnline, isSyncing, unsyncedCount, triggerSync } = useSyncQueue();
+  const { isOnline, isSyncing, unsyncedCount, actionableCount, queueStats, triggerSync } = useSyncQueue();
 
   const handleLogout = () => {
     logout();
@@ -60,17 +60,41 @@ const Navbar = ({ theme, toggleTheme }) => {
 
           {user && !isLoginPage && (
             unsyncedCount > 0 ? (
-              <button
-                type="button"
-                onClick={() => triggerSync(true)}
-                disabled={!isOnline || isSyncing}
-                className={`btn-nav-sync ${isSyncing ? 'syncing' : ''}`}
-                title={!isOnline ? "Device is offline. Sync will resume when online." : isSyncing ? "Syncing offline records..." : `Click to sync ${unsyncedCount} pending record(s)`}
-                aria-label="Synchronize offline screening queue"
-              >
-                <RefreshCw size={13} className={isSyncing ? 'spinner' : ''} />
-                <span>{isSyncing ? 'Syncing...' : `${unsyncedCount} Pending`}</span>
-              </button>
+              actionableCount > 0 || isSyncing ? (
+                <button
+                  type="button"
+                  onClick={() => triggerSync(true)}
+                  disabled={!isOnline || isSyncing}
+                  className={`btn-nav-sync ${isSyncing ? 'syncing' : ''}`}
+                  title={!isOnline ? "Device is offline. Sync will resume when online." : isSyncing ? "Syncing offline records..." : `Click to sync ${actionableCount} pending record(s)`}
+                  aria-label="Synchronize offline screening queue"
+                >
+                  <RefreshCw size={13} className={isSyncing ? 'spinner' : ''} />
+                  <span>{isSyncing ? 'Syncing...' : `${actionableCount} Pending`}</span>
+                </button>
+              ) : queueStats.authError > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="btn-nav-sync"
+                  title="Session expired during sync. Click to sign in again and resume upload."
+                  aria-label="Re-login required to synchronize queue"
+                >
+                  <RefreshCw size={13} />
+                  <span>{`${queueStats.authError} Re-login`}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/')}
+                  className="btn-nav-sync"
+                  title="Queued record(s) require patient identity resolution or validation review on Home."
+                  aria-label="Queued records require attention"
+                >
+                  <RefreshCw size={13} />
+                  <span>{`${unsyncedCount} Needs Action`}</span>
+                </button>
+              )
             ) : (
               <div 
                 className="nav-sync-status synced" 

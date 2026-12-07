@@ -145,6 +145,43 @@ export async function resolvePatient(payload, token = null) {
 }
 
 /**
+ * Read-only lookup of an existing patient by opaque identity_reference:
+ * GET /api/patients/lookup?identity_reference=...
+ * Returns PatientResponse if found, or null on HTTP 404 without creating a patient.
+ * @param {string} identityReference Opaque reg_* reference
+ * @param {string} [token] Bearer JWT authentication token
+ * @returns {Promise<Object|null>}
+ */
+export async function lookupPatientByReference(identityReference, token = null) {
+  const headers = {
+    'Accept': 'application/json'
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const query = new URLSearchParams({ identity_reference: identityReference }).toString();
+  const response = await fetch(`${API_BASE_URL}/api/patients/lookup?${query}`, {
+    method: 'GET',
+    headers
+  });
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    const error = new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${response.status} Error`);
+    error.status = response.status;
+    throw error;
+  }
+
+  return await response.json();
+}
+
+/**
  * Retrieves a patient by patient_id: GET /api/patients/{patient_id}.
  * @param {string} patientId
  * @param {string} [token]

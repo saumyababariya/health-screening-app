@@ -169,13 +169,8 @@ def list_patients(
         total_pages=total_pages
     )
 
-@router.post("/resolve", response_model=PatientResponse, status_code=status.HTTP_200_OK)
-def resolve_patient(
-    payload: PatientResolveRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    ref = (payload.identity_reference or "").strip()
+def _validate_identity_reference(raw_ref: str) -> str:
+    ref = (raw_ref or "").strip()
     if not ref:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -196,6 +191,30 @@ def resolve_patient(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid identity_reference format. Must be an opaque registry reference (e.g. reg_<token>)."
         )
+    return ref
+
+
+@router.get("/lookup", response_model=PatientResponse, status_code=status.HTTP_200_OK)
+def lookup_patient_by_reference(
+    identity_reference: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Read-only lookup of an existing patient by opaque identity_reference without creating a new record."""
+    ref = _validate_identity_reference(identity_reference)
+    existing = db.query(Patient).filter(Patient.identity_reference == ref).first()
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")
+    return existing
+
+
+@router.post("/resolve", response_model=PatientResponse, status_code=status.HTTP_200_OK)
+def resolve_patient(
+    payload: PatientResolveRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    ref = _validate_identity_reference(payload.identity_reference)
 
     # 1. Check if patient already exists with this identity_reference
     existing = db.query(Patient).filter(Patient.identity_reference == ref).first()
